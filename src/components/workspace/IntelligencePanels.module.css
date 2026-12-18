@@ -1,0 +1,354 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 14px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kicker {
+  font: 600 10px 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.title {
+  margin: 0;
+  font: 700 16px/1.25 'Space Grotesk', sans-serif;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.badge {
+  font: 10px 'JetBrains Mono', monospace;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel2);
+  color: var(--muted);
+}
+
+.badgeStrong {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.primaryBtn {
+  width: 100%;
+  border: 0;
+  border-radius: 5px;
+  padding: 10px 14px;
+  background: var(--text);
+  color: var(--bg);
+  font: 700 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.secondaryBtn {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--text);
+  font: 600 11px 'JetBrains Mono', monospace;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.secondaryBtn:hover {
+  border-color: var(--text);
+  background: var(--panel2);
+}
+
+.secondaryBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.section {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  padding: 12px;
+}
+
+.sectionTitle {
+  margin: 0 0 8px;
+  font: 600 10px 'JetBrains Mono', monospace;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bodyText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.list {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.mutedText {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.statBox {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.statVal {
+  display: block;
+  font: 700 16px 'Space Grotesk', sans-serif;
+  color: var(--text);
+}
+
+.statLbl {
+  display: block;
+  font: 10px 'JetBrains Mono', monospace;
+  color: var(--muted);
+}
+
+.linkList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fileLinkBtn {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--text);
+  padding: 6px 9px;
+  font: 11px 'JetBrains Mono', monospace;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fileLinkBtn:hover {
+  border-color: var(--text);
+}
+
+.fileLinkPath {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cycleBox {
+  padding: 8px 10px;
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  background: var(--panel2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font: 11px 'JetBrains Mono', monospace;
+}
+
+.cycleNode {
+  border: 0;
+  background: transparent;
+  padding: 1px 3px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.errorBox {
+  border: 1px solid var(--text);
+  border-radius: 5px;
+  background: var(--panel2);
+  padding: 11px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.emptyCard {
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  padding: 18px 14px;
+  text-align: center;
+  display: grid;
+  gap: 10px;
+}
+
+.chipWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.symbolChip {
+  font: 10px 'JetBrains Mono', monospace;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.opList {
+  display: grid;
+  gap: 8px;
+}
+
+.opCard {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.opTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.opCheckbox {
+  margin-top: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.opPaths {
+  font: 11px/1.45 'JetBrains Mono', monospace;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.opOld {
+  color: var(--muted);
+}
+
+.opReason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.treeCompare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.treeColBox {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  padding: 8px;
+  max-height: 170px;
+  overflow-y: auto;
+  font: 10px/1.6 'JetBrains Mono', monospace;
+  color: var(--text);
+  white-space: pre;
+}
+
+.diffBlock {
+  margin: 6px 0 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  overflow-x: auto;
+  font: 11px/1.5 'JetBrains Mono', monospace;
+  color: var(--text);
+  white-space: pre;
+}
+
+.diffLineAdd {
+  display: block;
+  font-weight: 600;
+}
+
+.diffLineDel {
+  display: block;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.diffLineHunk {
+  display: block;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.successBox {
+  border: 1px solid var(--text);
+  border-radius: 5px;
+  background: var(--panel2);
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text);
+}

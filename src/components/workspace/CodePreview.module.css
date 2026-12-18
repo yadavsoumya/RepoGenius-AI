@@ -1,0 +1,172 @@
+.viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  flex-wrap: wrap;
+}
+
+.pathGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filePath {
+  font: 600 12px 'JetBrains Mono', monospace;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metaActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.metaPill {
+  font: 10px 'JetBrains Mono', monospace;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--muted);
+  background: var(--panel2);
+}
+
+.warnPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 10px 'JetBrains Mono', monospace;
+  padding: 3px 7px;
+  border: 1px solid var(--text);
+  border-radius: 3px;
+  color: var(--text);
+  background: var(--panel2);
+}
+
+.copyBtn {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--text);
+  padding: 5px 10px;
+  font: 600 11px 'JetBrains Mono', monospace;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copyBtn:hover {
+  border-color: var(--text);
+}
+
+.codeScroll {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  padding: 14px 0;
+}
+
+.gutter {
+  flex-shrink: 0;
+  padding: 0 14px 0 16px;
+  border-right: 1px solid var(--line);
+  text-align: right;
+  user-select: none;
+  font: 12px/1.65 'JetBrains Mono', monospace;
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+.codePre {
+  margin: 0;
+  padding: 0 20px;
+  flex: 1;
+  min-width: 0;
+  font: 12px/1.65 'JetBrains Mono', monospace;
+  color: var(--text);
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* Monochrome editorial PrismJS token palette */
+.codePre :global(.token.comment),
+.codePre :global(.token.prolog),
+.codePre :global(.token.doctype),
+.codePre :global(.token.cdata) {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.codePre :global(.token.punctuation) {
+  color: var(--muted);
+}
+
+.codePre :global(.token.keyword),
+.codePre :global(.token.operator),
+.codePre :global(.token.boolean),
+.codePre :global(.token.important) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.codePre :global(.token.string),
+.codePre :global(.token.char),
+.codePre :global(.token.attr-value) {
+  color: var(--cyan);
+}
+
+.codePre :global(.token.function),
+.codePre :global(.token.class-name),
+.codePre :global(.token.property),
+.codePre :global(.token.tag) {
+  color: var(--blue);
+}
+
+.codePre :global(.token.number),
+.codePre :global(.token.constant) {
+  color: var(--purple);
+}
+
+.stateBox {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 36px;
+  text-align: center;
+  color: var(--muted);
+  font: 13px 'JetBrains Mono', monospace;
+}
+
+.stateCard {
+  max-width: 440px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.stateCard strong {
+  display: block;
+  color: var(--text);
+  margin-bottom: 6px;
+}

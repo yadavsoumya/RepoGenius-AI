@@ -1,0 +1,72 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.reportToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--muted);
+  font: 11px 'JetBrains Mono', monospace;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.reportToggle:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.checkbox {
+  margin: 0;
+  accent-color: var(--text);
+  cursor: pointer;
+}
+
+.exportBtn {
+  border: 1px solid var(--text);
+  border-radius: 5px;
+  background: var(--text);
+  color: var(--bg);
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.exportBtn:hover {
+  opacity: 0.9;
+}
+
+.exportBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.errorNote {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 240px;
+  max-width: 320px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, #e5534b 55%, var(--line));
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.4;
+  z-index: 40;
+}

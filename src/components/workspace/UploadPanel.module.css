@@ -1,0 +1,252 @@
+.panel {
+  max-width: 760px;
+  margin: 40px auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.header {
+  margin-bottom: 22px;
+}
+
+.kicker {
+  font: 600 11px 'JetBrains Mono', monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font: 700 28px/1.15 'Space Grotesk', sans-serif;
+  letter-spacing: -1px;
+  color: var(--text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.fieldRow {
+  margin-bottom: 16px;
+}
+
+.label {
+  display: block;
+  font: 600 11px 'JetBrains Mono', monospace;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px 'DM Sans', sans-serif;
+}
+
+.input:focus {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.dropzone {
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  padding: 36px 22px;
+  text-align: center;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.dropzoneActive {
+  border-color: var(--text);
+  background: var(--panel2);
+}
+
+.dropIcon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.dropTitle {
+  margin: 0 0 6px;
+  font: 600 16px 'Space Grotesk', sans-serif;
+  color: var(--text);
+}
+
+.dropHint {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pickerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pickBtn {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--text);
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.pickBtn:hover {
+  border-color: var(--text);
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.queueBox {
+  margin-top: 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.queueInfo {
+  min-width: 0;
+}
+
+.queueSummary {
+  font: 600 13px 'JetBrains Mono', monospace;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.queueMeta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clearBtn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 4px;
+  padding: 6px 9px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.clearBtn:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.progressWrap {
+  margin-top: 16px;
+}
+
+.progressLabel {
+  display: flex;
+  justify-content: space-between;
+  font: 11px 'JetBrains Mono', monospace;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.progressTrack {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background: var(--text);
+  transition: width 0.15s ease;
+}
+
+.errorBox {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--text);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.submitRow {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.guardNote {
+  font: 11px 'JetBrains Mono', monospace;
+  color: var(--muted);
+}
+
+.submitBtn {
+  border: 0;
+  border-radius: 5px;
+  padding: 11px 18px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.submitBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

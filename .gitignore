@@ -1,0 +1,29 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+
+# Environment & secret files (preserve .env.example templates)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.pem
+*.key
+
+# Python / FastAPI
+backend/.venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+backend/tmp_workspaces/
+
+# Local backups, logs & OS metadata
+landing-backup/
+*.log
+.DS_Store
+Thumbs.db
