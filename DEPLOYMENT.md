@@ -60,7 +60,7 @@ TEMP_WORKSPACE_DIR=./tmp_workspaces
 
 # Google Gemini API (required for AI understanding, file explanations, Organize & Reconstruct plans)
 GEMINI_API_KEY=YOUR_GEMINI_API_KEY
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 # Supabase backend credentials
 # Copy JWT Secret from Supabase Dashboard -> Project Settings -> API -> JWT Settings
