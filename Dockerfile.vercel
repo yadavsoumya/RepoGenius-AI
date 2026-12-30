@@ -15,5 +15,5 @@ COPY backend/serve.py .
 COPY --from=web /web/dist web
 # Vercel refuses requests over 4.5 MB.
 # shortcut: guest projects live inside one running container and are lost when it stops, use shared storage if the demo gets busy.
-ENV PORT=80 APP_ENV=production TEMP_WORKSPACE_DIR=/tmp/workspaces MAX_UPLOAD_MB=4 GUEST_MAX_UPLOAD_MB=4
+ENV PORT=80 APP_ENV=production TEMP_WORKSPACE_DIR=/tmp/workspaces MAX_UPLOAD_MB=4 GUEST_MAX_UPLOAD_MB=4 GUEST_MAX_FILE_COUNT=200
 CMD ["sh", "-c", "exec uvicorn serve:app --host 0.0.0.0 --port $PORT"]

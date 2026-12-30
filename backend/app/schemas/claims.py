@@ -25,14 +25,15 @@ class ExtractedClaims(BaseModel):
 
 class ModelEvidence(BaseModel):
     path: str = Field(description="File path exactly as given in the excerpt header.")
-    quote: str = Field(description="1 to 6 consecutive lines copied exactly from that file.")
+    quote: str = Field(description="1 to 3 consecutive lines copied exactly from that file.")
 
 
 class ModelFinding(BaseModel):
     claim_id: int
+    # Required, and before the verdict: when optional, the model often left the quotes out.
+    evidence: list[ModelEvidence] = Field(description="Quotes that prove the verdict. Empty only for not_found.")
     verdict: ModelVerdict
     explanation: str = Field(description="One or two plain sentences explaining the verdict.")
-    evidence: list[ModelEvidence] = Field(default_factory=list)
     fix: str = Field(default="", description="Concrete next step. Empty when verified.")
     impact: Level = "medium"
     effort: Level = "medium"

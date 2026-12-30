@@ -9,12 +9,13 @@ yourself, before running this. Include claims you know are false.
 
 import asyncio
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import tempfile
 
 from app.core.constants import is_sensitive_filename
-from app.schemas.claims import ExtractedClaim
+from app.schemas.claims import ClaimReport, ExtractedClaim
 from app.services.claim_service import _SKIP_NAMES, _SKIP_SUFFIXES, check_claims
 from app.services.file_security import safe_extract_zip
 from app.services.github_import import fetch_github_archive
@@ -36,13 +37,19 @@ def load_files(url: str) -> dict[str, str]:
         }
 
 
+def check_entry(entry: dict) -> ClaimReport:
+    claims = [ExtractedClaim(claim=c["claim"]) for c in entry["claims"]]
+    return check_claims(load_files(entry["repo"]), claims)
+
+
 def main() -> None:
     results: list[tuple[str, str]] = []
     rejected = cited = 0
-    for entry in json.loads(LABELS.read_text(encoding="utf-8")):
+    entries = json.loads(LABELS.read_text(encoding="utf-8"))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        reports = list(pool.map(check_entry, entries))
+    for entry, report in zip(entries, reports):
         print(f"\n{entry['repo']}")
-        claims = [ExtractedClaim(claim=c["claim"]) for c in entry["claims"]]
-        report = check_claims(load_files(entry["repo"]), claims)
         rejected += report.rejected_citations
         for label, finding in zip(entry["claims"], report.findings):
             cited += len(finding.evidence)

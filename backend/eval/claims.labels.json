@@ -12,5 +12,59 @@
       { "claim": "Emails the user when an analysis finishes", "expected": "not_found" },
       { "claim": "Exports the analysis report as a PDF", "expected": "not_found" }
     ]
+  },
+  {
+    "repo": "https://github.com/yadavsoumya/Basera",
+    "claims": [
+      { "claim": "Passwords are hashed with BCrypt", "expected": "verified" },
+      { "claim": "Repeated login attempts are limited", "expected": "verified" },
+      { "claim": "Hostel photos are kept in S3-compatible storage", "expected": "verified" },
+      { "claim": "Users can reset a forgotten password by email", "expected": "verified" },
+      { "claim": "Password reset links work for 24 hours", "expected": "contradicted" },
+      { "claim": "Login sessions are stored in Redis", "expected": "contradicted" },
+      { "claim": "Students can pay for a booking online", "expected": "not_found" },
+      { "claim": "Owners and students can chat inside the app", "expected": "not_found" }
+    ]
+  },
+  {
+    "repo": "https://github.com/yadavsoumya/BookKart",
+    "claims": [
+      { "claim": "The backend serves book categories from a database", "expected": "verified" },
+      { "claim": "Books can be rented for up to 12 weeks", "expected": "verified" },
+      { "claim": "An admin can suspend a user", "expected": "verified" },
+      { "claim": "The backend provides REST APIs for categories, books and orders", "expected": "partly_true" },
+      { "claim": "Logging in checks the user's password", "expected": "contradicted" },
+      { "claim": "Orders are saved in PostgreSQL", "expected": "contradicted" },
+      { "claim": "Buyers can chat with sellers", "expected": "not_found" },
+      { "claim": "Books are recommended with machine learning", "expected": "not_found" }
+    ]
+  },
+  {
+    "repo": "https://github.com/yadavsoumya/AI-PDF-Reader",
+    "claims": [
+      { "claim": "Scanned pages are turned into text with Tesseract OCR", "expected": "verified" },
+      { "claim": "Answers cite the page they came from", "expected": "verified" },
+      { "claim": "Citations to pages that were not retrieved are removed", "expected": "verified" },
+      { "claim": "Row-Level Security is enabled on the document tables", "expected": "verified" },
+      { "claim": "Accepts PDF and Word documents", "expected": "partly_true" },
+      { "claim": "Answers are written by OpenAI GPT-4", "expected": "contradicted" },
+      { "claim": "Guest PDFs are kept forever", "expected": "contradicted" },
+      { "claim": "Translates documents into other languages", "expected": "not_found" }
+    ]
+  },
+  {
+    "repo": "https://github.com/pallets/itsdangerous",
+    "claims": [
+      { "claim": "Signatures are compared in constant time", "expected": "verified" },
+      { "claim": "Tokens can expire after a maximum age", "expected": "verified" },
+      { "claim": "Several secret keys are supported for key rotation", "expected": "verified" },
+      { "claim": "URL-safe tokens are compressed with zlib", "expected": "verified" },
+      { "claim": "Values can be signed with HMAC or RSA keys", "expected": "partly_true" },
+      { "claim": "The default signing hash is SHA-256", "expected": "contradicted" },
+      { "claim": "Timestamps are returned in the server's local time zone", "expected": "contradicted" },
+      { "claim": "Supports Python 3.7 and newer", "expected": "contradicted" },
+      { "claim": "Data is encrypted with AES so users cannot read it", "expected": "not_found" },
+      { "claim": "Used tokens are saved in a database so each works only once", "expected": "not_found" }
+    ]
   }
 ]

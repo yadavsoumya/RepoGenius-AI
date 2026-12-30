@@ -12,7 +12,14 @@ from app.core.config import get_settings
 from app.main import app
 from app.schemas.claims import ExtractedClaim, ExtractedClaims, ModelFindings
 from app.services import claim_service, github_import
-from app.services.claim_service import build_chunks, check_claims, locate_quote, retrieve, tokenize
+from app.services.claim_service import (
+    build_chunks,
+    check_claims,
+    locate_quote,
+    resolve_path,
+    retrieve,
+    tokenize,
+)
 from app.services.github_import import fetch_github_archive, parse_github_url
 from test_code_intelligence import _auth_headers, _make_zip_bytes, isolated_env  # noqa: F401
 
@@ -94,6 +101,14 @@ def test_locate_quote(quote, expected):
     assert locate_quote(AUTH, quote) == expected
 
 
+def test_resolve_path_restores_archive_folder_only_when_unambiguous():
+    files = {"repo-HEAD/src/a.py": "", "repo-HEAD/x/b.py": "", "repo-HEAD/y/b.py": ""}
+    assert resolve_path(files, "repo-HEAD/src/a.py") == "repo-HEAD/src/a.py"
+    assert resolve_path(files, "src/a.py") == "repo-HEAD/src/a.py"
+    assert resolve_path(files, "b.py") is None
+    assert resolve_path(files, "") is None
+
+
 def _finding(claim_id, verdict, path="AuthFilter.java", quote="return jwt.verify(token);", **extra):
     return {
         "claim_id": claim_id,
@@ -131,6 +146,29 @@ def test_invented_evidence_is_removed_and_verdict_downgraded(monkeypatch):
     assert report.findings[0].evidence[0].start_line == 4
     assert report.rejected_citations == 2
     assert report.top_fixes == [4, 3]
+
+
+@pytest.mark.parametrize("second", ["quote", "error", "other verdict"])
+def test_answers_without_proof_get_one_more_try(monkeypatch, second):
+    asked = []
+
+    def fake_judge(claims, _chunks, _file_list):
+        asked.append([claim_id for claim_id, _claim in claims])
+        if len(asked) == 1:
+            return ModelFindings.model_validate(
+                {"findings": [_finding(0, "verified"), _finding(1, "verified", quote="")]}
+            )
+        if second == "error":
+            raise HTTPException(status_code=502, detail="x")
+        return ModelFindings.model_validate({"findings": [_finding(1, "verified" if second == "quote" else "contradicted")]})
+
+    monkeypatch.setattr(claim_service, "_judge", fake_judge)
+    report = check_claims({"AuthFilter.java": AUTH}, [ExtractedClaim(claim="a"), ExtractedClaim(claim="b")])
+    assert asked == [[0, 1], [1]]
+    assert [f.verdict for f in report.findings] == [
+        "verified",
+        "verified" if second == "quote" else "not_enough_evidence",
+    ]
 
 
 def test_import_check_and_cache_through_the_api(monkeypatch):

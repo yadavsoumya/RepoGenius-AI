@@ -1,5 +1,7 @@
 """Security (authentication + cross-user ownership) and clean ZIP export tests."""
 
+from __future__ import annotations
+
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path

@@ -22,6 +22,8 @@ from app.schemas.claims import (
     ExtractedClaim,
     ExtractedClaims,
     Finding,
+    ModelEvidence,
+    ModelFinding,
     ModelFindings,
 )
 from app.services.analysis_cache import compute_sha256, get_cached_claims, set_cached_claims
@@ -29,7 +31,7 @@ from app.services.gemini_service import _generate_structured, _get_gemini_client
 from app.services.guest_rate_limit import consume_guest_ai_quota
 from app.services.workspace_service import _get_snapshot_context, _scan_snapshot_records
 
-PROMPT_VERSION = "1"  # Bump when a prompt changes, so cached reports are regenerated.
+PROMPT_VERSION = "2"  # Bump when a prompt changes, so cached reports are regenerated.
 MAX_CLAIMS = 12
 _CLAIMS_PER_CALL = 6
 _CHUNKS_PER_CLAIM = 6
@@ -146,6 +148,21 @@ def locate_quote(content: str, quote: str) -> tuple[int, int] | None:
     return None
 
 
+def resolve_path(files: dict[str, str], cited: str) -> str | None:
+    """Return the real path. The model often drops the "repo-HEAD/" folder that GitHub archives add."""
+    if cited in files:
+        return cited
+    matches = [path for path in files if path.endswith("/" + cited)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _locate(files: dict[str, str], cited: ModelEvidence) -> tuple[str, tuple[int, int]] | None:
+    """Return the real path and lines of a quote, or None if the code does not contain it."""
+    path = resolve_path(files, cited.path)
+    span = locate_quote(files[path], cited.quote) if path else None
+    return (path, span) if span else None
+
+
 def extract_claims(readme: str) -> list[ExtractedClaim]:
     """Ask Gemini for the README's checkable claims."""
     prompt = (
@@ -170,11 +187,12 @@ def _judge(claims: list[tuple[int, ExtractedClaim]], chunks: list[Chunk], file_l
         "Verdicts:\n"
         "- verified: the code shown clearly implements it.\n"
         "- partly_true: the code implements only some of it.\n"
-        "- contradicted: the code shows something that conflicts with it.\n"
-        "- not_found: nothing shown implements it.\n"
+        "- contradicted: the code does this same thing in a way that conflicts with it, such as a different "
+        "number, or another technology doing that job.\n"
+        "- not_found: nothing shown implements it. A missing feature is not_found, not contradicted.\n"
         "Rules:\n"
         "- A comment, name or import alone does not prove a feature works.\n"
-        "- For every verdict except not_found, quote the lines that prove it. Copy them exactly, "
+        "- For every verdict except not_found, quote the 1 to 3 lines that prove it. Copy them exactly, "
         "without line numbers or '...'. Quotes that do not match the file are thrown away.\n"
         "- For anything not verified, give one concrete fix and rate its impact and effort.\n"
         "- Write for a student, in plain words.\n"
@@ -185,18 +203,34 @@ def _judge(claims: list[tuple[int, ExtractedClaim]], chunks: list[Chunk], file_l
     return ModelFindings.model_validate(_generate_structured(prompt, ModelFindings))
 
 
+def _is_proven(files: dict[str, str], item: ModelFinding) -> bool:
+    return item.verdict == "not_found" or any(_locate(files, cited) for cited in item.evidence)
+
+
 def check_claims(files: dict[str, str], claims: list[ExtractedClaim], readme_path: str = "") -> ClaimReport:
     """Judge claims against files and keep only evidence that exists in them."""
     chunks = build_chunks(files)
     file_list = "\n".join(sorted(files))[:_MAX_FILE_LIST_CHARS]
     numbered = list(enumerate(claims))
-    judged = {}
-    for start in range(0, len(numbered), _CLAIMS_PER_CALL):
-        batch = numbered[start : start + _CLAIMS_PER_CALL]
-        allowed = {claim_id for claim_id, _claim in batch}
-        for item in _judge(batch, chunks, file_list).findings:
-            if item.claim_id in allowed:
-                judged.setdefault(item.claim_id, item)
+    judged: dict[int, ModelFinding] = {}
+
+    def judge(pending: list[tuple[int, ExtractedClaim]]) -> None:
+        for start in range(0, len(pending), _CLAIMS_PER_CALL):
+            batch = pending[start : start + _CLAIMS_PER_CALL]
+            answers = {item.claim_id: item for item in reversed(_judge(batch, chunks, file_list).findings)}
+            for claim_id, _claim in batch:
+                answer, earlier = answers.get(claim_id), judged.get(claim_id)
+                # A second try may add proof, not change the verdict.
+                if answer and (earlier is None or answer.verdict == earlier.verdict):
+                    judged[claim_id] = answer
+
+    judge(numbered)
+    unproven = [(i, claim) for i, claim in numbered if i not in judged or not _is_proven(files, judged[i])]
+    if unproven:
+        try:
+            judge(unproven)  # The model sometimes forgets its quotes. One more try usually gets them.
+        except HTTPException:
+            pass  # Keep the first answers; unproven ones are downgraded below.
 
     findings: list[Finding] = []
     rejected = 0
@@ -213,12 +247,13 @@ def check_claims(files: dict[str, str], claims: list[ExtractedClaim], readme_pat
             continue
         evidence: list[Evidence] = []
         for cited in item.evidence:
-            span = locate_quote(files.get(cited.path, ""), cited.quote)
-            if span is None:
+            found = _locate(files, cited)
+            if found is None:
                 rejected += 1
                 continue
+            path, span = found
             evidence.append(
-                Evidence(path=cited.path, start_line=span[0], end_line=span[1], quote=cited.quote.strip("\n"))
+                Evidence(path=path, start_line=span[0], end_line=span[1], quote=cited.quote.strip("\n"))
             )
         verdict, explanation = item.verdict, item.explanation
         if verdict != "not_found" and not evidence:
