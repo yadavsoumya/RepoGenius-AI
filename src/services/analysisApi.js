@@ -33,3 +33,11 @@ export async function explainFile(projectId, filePath, snapshot = "auto") {
     }
   );
 }
+
+export async function checkClaims(projectId) {
+  return authorizedJson(
+    `/api/projects/${encodeURIComponent(projectId)}/claims`,
+    "Failed to check README claims.",
+    { method: "POST" }
+  );
+}

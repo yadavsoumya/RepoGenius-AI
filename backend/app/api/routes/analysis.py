@@ -11,6 +11,8 @@ from app.schemas.analysis import (
     ExplainFileResponse,
     ProjectUnderstandingResponse,
 )
+from app.schemas.claims import ClaimReportResponse
+from app.services.claim_service import get_or_generate_claim_report
 from app.services.dependency_service import (
     analyze_project_dependencies,
     get_project_dependencies,
@@ -152,3 +154,21 @@ def explain_file_route(
             content_hash=result["sha256"],
         )
     return ExplainFileResponse.model_validate(result)
+
+
+@router.post(
+    "/{project_id}/claims",
+    response_model=ClaimReportResponse,
+    summary="Check README claims against the code, with line-level evidence",
+)
+def check_readme_claims(
+    project_id: str,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> ClaimReportResponse:
+    """Return a cached or fresh claim report (503 if the Gemini key is missing)."""
+    verify_project_ownership(project_id, current_user)
+    result = get_or_generate_claim_report(
+        project_id,
+        rate_limit_guest_id=current_user.id if current_user.is_guest else None,
+    )
+    return ClaimReportResponse.model_validate(result)

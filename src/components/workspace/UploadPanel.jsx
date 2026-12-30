@@ -74,6 +74,7 @@ async function extractDroppedFiles(dataTransfer) {
 
 export default function UploadPanel({
   onUploadSubmit,
+  onGithubImport,
   isUploading,
   progress,
   error,
@@ -84,6 +85,7 @@ export default function UploadPanel({
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [projectName, setProjectName] = useState("");
+  const [githubUrl, setGithubUrl] = useState("");
   const [localError, setLocalError] = useState("");
 
   function handleSelection(rawList) {
@@ -148,6 +150,13 @@ export default function UploadPanel({
     });
   }
 
+  function handleGithubSubmit(event) {
+    event.preventDefault();
+    if (!githubUrl.trim() || isUploading) return;
+    setLocalError("");
+    onGithubImport({ url: githubUrl.trim(), projectName });
+  }
+
   const totalSize = selectedFiles.reduce((acc, item) => acc + (item.size || 0), 0);
   const isSingleZip =
     selectedFiles.length === 1 &&
@@ -155,16 +164,43 @@ export default function UploadPanel({
   const displayError = localError || error;
 
   return (
-    <form className={styles.panel} onSubmit={handleSubmit}>
+    <div className={styles.panel}>
       <div className={styles.header}>
         <div className={styles.kicker}>WORKSPACE / FILE INGESTION</div>
-        <h1 className={styles.title}>Upload a codebase to inspect.</h1>
+        <h1 className={styles.title}>Add a codebase to check.</h1>
         <p className={styles.subtitle}>
-          Drop a project <code>.zip</code> archive, a folder, or individual source files.
+          Paste a public GitHub link, or drop a project <code>.zip</code> archive, a folder, or individual source files.
           Files are stored read-only and never executed.
         </p>
       </div>
 
+      <form className={styles.fieldRow} onSubmit={handleGithubSubmit}>
+        <label className={styles.label} htmlFor="workspaceGithubUrl">
+          GitHub Repository
+        </label>
+        <div className={styles.urlRow}>
+          <input
+            id="workspaceGithubUrl"
+            type="text"
+            inputMode="url"
+            className={styles.input}
+            placeholder="https://github.com/owner/repo"
+            value={githubUrl}
+            onChange={(e) => setGithubUrl(e.target.value)}
+            disabled={isUploading}
+            maxLength={300}
+          />
+          <button
+            type="submit"
+            className={styles.submitBtn}
+            disabled={!githubUrl.trim() || isUploading}
+          >
+            Import
+          </button>
+        </div>
+      </form>
+
+      <form onSubmit={handleSubmit}>
       <div className={styles.fieldRow}>
         <label className={styles.label} htmlFor="workspaceProjectName">
           Project Name (Optional)
@@ -265,11 +301,13 @@ export default function UploadPanel({
         <div className={styles.progressWrap} role="status" aria-live="polite">
           <div className={styles.progressLabel}>
             <span>
-              {progress.phase === "processing"
+              {progress.phase === "importing"
+                ? "Importing from GitHub..."
+                : progress.phase === "processing"
                 ? "Validating and indexing workspace..."
                 : "Uploading payload..."}
             </span>
-            <span>{progress.percent}%</span>
+            {progress.phase !== "importing" && <span>{progress.percent}%</span>}
           </div>
           <div className={styles.progressTrack}>
             <div className={styles.progressBar} style={{ width: `${progress.percent}%` }} />
@@ -298,6 +336,7 @@ export default function UploadPanel({
           {isUploading ? "Creating workspace..." : "Open Repository Explorer →"}
         </button>
       </div>
-    </form>
+      </form>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, Copy, FileCode2 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-clike";
@@ -35,12 +35,20 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function CodePreview({ file, isLoading, error }) {
+export default function CodePreview({ file, isLoading, error, highlight = null }) {
+  const highlightRef = useRef(null);
+  const range = highlight && highlight.path === file?.path ? highlight : null;
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setCopied(false);
   }, [file?.path]);
+
+  useEffect(() => {
+    if (range && !isLoading) {
+      highlightRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [range, isLoading]);
 
   const highlightedHtml = useMemo(() => {
     if (!file || file.is_binary || !file.content) return "";
@@ -141,6 +149,14 @@ export default function CodePreview({ file, isLoading, error }) {
         </div>
       ) : (
         <div className={styles.codeScroll}>
+          {range && (
+            <div
+              ref={highlightRef}
+              className={styles.highlight}
+              style={{ "--from": range.start - 1, "--count": range.end - range.start + 1 }}
+              aria-label={`Evidence, lines ${range.start} to ${range.end}`}
+            />
+          )}
           <div className={styles.gutter} aria-hidden="true">
             {lineNumbersText}
           </div>

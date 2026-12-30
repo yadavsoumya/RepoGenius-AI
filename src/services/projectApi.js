@@ -94,6 +94,14 @@ export async function uploadProject({
   });
 }
 
+export async function importGithubProject(url, projectName = "") {
+  return authorizedJson("/api/projects/import-github", "Failed to import repository.", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, project_name: projectName.trim() || null }),
+  });
+}
+
 export async function getProjectTree(projectId, snapshot = "auto") {
   const query = new URLSearchParams({ snapshot }).toString();
   return authorizedJson(

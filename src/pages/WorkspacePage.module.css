@@ -348,7 +348,7 @@
 
 .tabBar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   border-bottom: 1px solid var(--line);
   background: var(--panel2);
 }
@@ -438,6 +438,18 @@
   margin: 0 0 18px;
   font-size: 13px;
   color: var(--muted);
+}
+
+/* Desktop: fit the window so each pane scrolls on its own, whatever the top bar's height. */
+@media (min-width: 1121px) {
+  .shell:has(> .workspaceGrid) {
+    height: 100vh;
+  }
+
+  .workspaceGrid {
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
 }
 
 @media (max-width: 1120px) {

@@ -20,17 +20,18 @@ def _cache_path(project_id: str) -> Path:
 def _load_cache(project_id: str) -> dict:
     path = _cache_path(project_id)
     if not path.is_file():
-        return {"understanding": None, "files": {}}
+        return {"understanding": None, "files": {}, "claims": None}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             return {
                 "understanding": data.get("understanding"),
                 "files": data.get("files") if isinstance(data.get("files"), dict) else {},
+                "claims": data.get("claims"),
             }
     except (OSError, json.JSONDecodeError):
         pass
-    return {"understanding": None, "files": {}}
+    return {"understanding": None, "files": {}, "claims": None}
 
 
 def _save_cache(project_id: str, cache: dict) -> None:
@@ -90,4 +91,19 @@ def set_cached_project_understanding(
         "model": model,
         "data": data,
     }
+    _save_cache(project_id, cache)
+
+
+def get_cached_claims(project_id: str, fingerprint: str) -> dict | None:
+    """Return the cached claim report if it was made from exactly this code."""
+    entry = _load_cache(project_id).get("claims")
+    if not isinstance(entry, dict) or entry.get("fingerprint") != fingerprint:
+        return None
+    return entry if isinstance(entry.get("data"), dict) else None
+
+
+def set_cached_claims(project_id: str, fingerprint: str, model: str, data: dict) -> None:
+    """Persist the claim report in analysis_cache.json."""
+    cache = _load_cache(project_id)
+    cache["claims"] = {"fingerprint": fingerprint, "model": model, "data": data}
     _save_cache(project_id, cache)

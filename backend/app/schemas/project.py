@@ -102,3 +102,10 @@ class ProjectListResponse(BaseModel):
 
     persistence: Literal["supabase", "local", "guest"]
     projects: list[SavedProjectItem] = Field(default_factory=list)
+
+
+class ImportGithubRequest(BaseModel):
+    """Request body for importing a public GitHub repository."""
+
+    url: str = Field(..., min_length=1, max_length=300)
+    project_name: str | None = Field(default=None, max_length=80)

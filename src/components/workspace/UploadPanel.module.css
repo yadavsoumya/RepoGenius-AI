@@ -250,3 +250,8 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.urlRow {
+  display: flex;
+  gap: 10px;
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "repo": "https://github.com/yadavsoumya/RepoGenius-AI",
+    "claims": [
+      { "claim": "ZIP uploads are protected against path traversal", "expected": "verified" },
+      { "claim": "AI file explanations are cached by SHA-256 content hash", "expected": "verified" },
+      { "claim": "Sensitive files such as .env are blocked from AI prompts", "expected": "verified" },
+      { "claim": "Circular dependencies between files are detected", "expected": "verified" },
+      { "claim": "Tree-sitter parses Python, JavaScript, Java and Go", "expected": "partly_true" },
+      { "claim": "Guests can make 100 AI requests per hour", "expected": "contradicted" },
+      { "claim": "Uses LangGraph to coordinate several AI agents", "expected": "not_found" },
+      { "claim": "Emails the user when an analysis finishes", "expected": "not_found" },
+      { "claim": "Exports the analysis report as a PDF", "expected": "not_found" }
+    ]
+  }
+]

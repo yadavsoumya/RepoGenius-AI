@@ -6,6 +6,11 @@ AI-powered platform for exploring, analyzing, organizing, and reconstructing cod
 
 ## Features
 
+- **README Claim Check**
+  - Import a public repository by URL (`POST /api/projects/import-github`), then check what its README says against its code (`POST /api/projects/{id}/claims`).
+  - Each claim is marked Verified, Partly true, Contradicted, Not found or Not enough evidence, with links to the exact lines and a short list of what to fix first.
+  - Quotes returned by Gemini are searched for in the real files. Quotes that don't exist are removed, and a verdict left with no proof is downgraded.
+  - Accuracy is measured against hand-written labels: `cd backend && python -m eval.run_eval`.
 - **Safe Repository Upload & Code Explorer**
   - Upload `.zip` archives or multi-file source trees (`POST /api/projects/upload`) with strict path-traversal, symlink, non-regular file, file-count, and zip-bomb protections.
   - Interactive collapsible folder tree with detected languages/frameworks, skipped-noise counts, sensitive-file warnings (`.env`, keys, certificates), and line-numbered syntax preview.
@@ -145,6 +150,8 @@ All `/api/projects*` routes require `Authorization: Bearer <supabase_access_toke
 
 - `GET /api/health` & `GET /api/health/config` — Liveness and boolean integration configuration flags (no secrets exposed)
 - `GET /api/projects` & `POST /api/projects/upload` — List user projects; upload `.zip` or multiple source files
+- `POST /api/projects/import-github` — Import a public GitHub repository by URL
+- `POST /api/projects/{project_id}/claims` — Check README claims against the code
 - `GET /api/projects/{project_id}/tree` & `GET /api/projects/{project_id}/file` — Folder tree and safe file preview (`auto` / `original` / `working`)
 - `DELETE /api/projects/{project_id}` — Delete local workspace plus Supabase Storage archives and database records
 - `POST /api/projects/{project_id}/analyze`, `GET .../dependencies`, `GET .../understanding`, `POST .../explain-file` — AST graph & Gemini explanations

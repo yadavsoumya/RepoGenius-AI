@@ -84,6 +84,19 @@
   display: flex;
   align-items: flex-start;
   padding: 14px 0;
+  position: relative;
+}
+
+/* Same 12px / 1.65 line box as .gutter and .codePre */
+.highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(14px + var(--from) * 12px * 1.65);
+  height: calc(var(--count) * 12px * 1.65);
+  border-left: 3px solid var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  pointer-events: none;
 }
 
 .gutter {
@@ -91,6 +104,7 @@
   padding: 0 14px 0 16px;
   border-right: 1px solid var(--line);
   text-align: right;
+  white-space: pre;
   user-select: none;
   font: 12px/1.65 'JetBrains Mono', monospace;
   color: var(--muted);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  BadgeCheck,
   FolderTree,
   GitBranch,
   Layers,
@@ -17,6 +18,7 @@ import {
   Wrench,
 } from "lucide-react";
 import AiExplanationPanel from "../components/workspace/AiExplanationPanel.jsx";
+import ClaimsPanel from "../components/workspace/ClaimsPanel.jsx";
 import CodePreview from "../components/workspace/CodePreview.jsx";
 import DependenciesPanel from "../components/workspace/DependenciesPanel.jsx";
 import ExportButton from "../components/workspace/ExportButton.jsx";
@@ -38,6 +40,7 @@ import {
 } from "../lib/theme.js";
 import {
   analyzeProject,
+  checkClaims,
   explainFile,
   getProjectDependencies,
   getProjectUnderstanding,
@@ -46,6 +49,7 @@ import {
   deleteProject,
   getProjectFile,
   getProjectTree,
+  importGithubProject,
   listProjects,
   uploadProject,
 } from "../services/projectApi.js";
@@ -125,10 +129,15 @@ export default function WorkspacePage({ session = null }) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Phase 3 Intelligence state
-  const [activeTab, setActiveTab] = useState("explain"); // explain | dependencies | overview | organize | reconstruct
+  const [activeTab, setActiveTab] = useState("claims"); // claims | explain | dependencies | overview | organize | reconstruct
   const [dependencies, setDependencies] = useState(null);
   const [isLoadingDeps, setIsLoadingDeps] = useState(false);
   const [depsError, setDepsError] = useState("");
+
+  const [claimsResult, setClaimsResult] = useState(null);
+  const [isCheckingClaims, setIsCheckingClaims] = useState(false);
+  const [claimsError, setClaimsError] = useState("");
+  const [highlight, setHighlight] = useState(null);
 
   const [understandingResult, setUnderstandingResult] = useState(null);
   const [isLoadingOverview, setIsLoadingOverview] = useState(false);
@@ -257,6 +266,9 @@ export default function WorkspacePage({ session = null }) {
     setSnapshotView("auto");
     setDependencies(null);
     setDepsError("");
+    setClaimsResult(null);
+    setClaimsError("");
+    setHighlight(null);
     setUnderstandingResult(null);
     setOverviewError("");
     setFileExplanations({});
@@ -406,6 +418,42 @@ export default function WorkspacePage({ session = null }) {
     } finally {
       setIsUploading(false);
     }
+  }
+
+  async function handleGithubImport({ url, projectName }) {
+    setIsUploading(true);
+    setUploadError("");
+    setUploadProgress({ percent: 100, phase: "importing" });
+    try {
+      const created = await importGithubProject(url, projectName);
+      await Promise.all([loadSavedProjects(), refreshGuestQuota()]);
+      navigate(`/workspace/${created.project_id}`, {
+        state: { initialProject: created },
+      });
+    } catch (err) {
+      setUploadError(err.message || "Import failed.");
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  async function handleCheckClaims() {
+    if (!project?.project_id || isCheckingClaims) return;
+    setIsCheckingClaims(true);
+    setClaimsError("");
+    try {
+      setClaimsResult(await checkClaims(project.project_id));
+    } catch (err) {
+      setClaimsError(err.message || "Failed to check README claims.");
+    } finally {
+      setIsCheckingClaims(false);
+      refreshGuestQuota();
+    }
+  }
+
+  function handleOpenEvidence({ path, start_line: start, end_line: end }) {
+    setHighlight({ path, start, end });
+    if (path !== selectedPath) handleSelectFile(path, project.project_id);
   }
 
   async function handleDeleteCurrent() {
@@ -796,6 +844,7 @@ export default function WorkspacePage({ session = null }) {
           )}
           <UploadPanel
             onUploadSubmit={handleUploadSubmit}
+            onGithubImport={handleGithubImport}
             isUploading={isUploading}
             progress={uploadProgress}
             error={uploadError}
@@ -875,9 +924,19 @@ export default function WorkspacePage({ session = null }) {
             file={fileData}
             isLoading={isLoadingFile}
             error={fileError}
+            highlight={highlight}
           />
           <aside className={styles.intelPane} aria-label="Code intelligence panels">
             <div className={styles.tabBar} role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "claims"}
+                className={`${styles.tabBtn} ${activeTab === "claims" ? styles.tabBtnActive : ""}`}
+                onClick={() => setActiveTab("claims")}
+              >
+                <BadgeCheck size={11} /> Claims
+              </button>
               <button
                 type="button"
                 role="tab"
@@ -925,6 +984,15 @@ export default function WorkspacePage({ session = null }) {
               </button>
             </div>
             <div className={styles.tabBody}>
+              {activeTab === "claims" && (
+                <ClaimsPanel
+                  result={claimsResult}
+                  isLoading={isCheckingClaims}
+                  error={claimsError}
+                  onCheck={handleCheckClaims}
+                  onOpenEvidence={handleOpenEvidence}
+                />
+              )}
               {activeTab === "explain" && (
                 <AiExplanationPanel
                   selectedPath={selectedPath}
