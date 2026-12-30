@@ -167,13 +167,153 @@
   background: var(--panel2);
   color: var(--text);
   padding: 10px 12px;
-  font-size: 13px;
+  min-height: 44px;
+  font-size: max(1rem, 13px);
   font-family: inherit;
 }
 
-.input:focus {
-  outline: none;
+.input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
   border-color: var(--text);
+}
+
+.input:user-invalid {
+  border-color: color-mix(in srgb, #e5534b 75%, var(--line));
+}
+
+.passwordWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passwordInput {
+  padding-right: 42px;
+}
+
+.eyeBtn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.eyeBtn:hover {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.eyeBtn:focus-visible,
+.inlineLink:focus-visible,
+.guestBtn:focus-visible,
+.submitBtn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.forgotRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.inlineLink {
+  align-self: flex-start;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.inlineLink:hover {
+  color: var(--text);
+}
+
+.messageStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recoveryActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.guestSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font: 600 11px 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.guestBtn {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--text);
+  padding: 10px 14px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.guestBtn:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--bg);
+}
+
+.guestBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.guestHint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
 }
 
 .submitBtn {

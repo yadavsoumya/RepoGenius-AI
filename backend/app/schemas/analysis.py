@@ -125,7 +125,7 @@ class AnalyzeProjectResponse(BaseModel):
 
     project_id: str
     dependencies: DependencyGraphResponse
-    ai_status: Literal["ready", "unconfigured", "error"]
+    ai_status: Literal["ready", "unconfigured", "rate_limited", "error"]
     ai_message: str | None = None
     understanding: ProjectUnderstandingData | None = None
     model: str | None = None

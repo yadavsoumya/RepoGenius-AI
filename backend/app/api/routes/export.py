@@ -5,7 +5,11 @@ from io import BytesIO
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 
-from app.core.auth import AuthenticatedUser, get_current_user, verify_project_ownership
+from app.core.auth import (
+    AuthenticatedUser,
+    require_registered_user,
+    verify_project_ownership,
+)
 from app.services.export_service import build_export_zip
 
 router = APIRouter(prefix="/projects", tags=["export"])
@@ -18,7 +22,7 @@ router = APIRouter(prefix="/projects", tags=["export"])
 def export_project_zip(
     project_id: str,
     include_report: bool = Query(default=True),
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> StreamingResponse:
     """Export project files cleanly without internal metadata files."""
     verify_project_ownership(project_id, current_user)

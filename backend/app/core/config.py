@@ -3,6 +3,7 @@
 from functools import lru_cache
 import json
 from pathlib import Path
+import secrets
 from typing import Annotated
 
 from pydantic import Field, field_validator
@@ -39,6 +40,16 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = Field(default=25, ge=1)
     MAX_FILE_COUNT: int = Field(default=500, ge=1)
     TEMP_WORKSPACE_DIR: str = "./tmp_workspaces"
+
+    # Server-enforced Guest Mode ("Try Without Login") limits & ephemeral secret
+    GUEST_SESSION_SECRET: str | None = None
+    GUEST_SESSION_TTL_MINUTES: int = Field(default=120, ge=5)
+    GUEST_MAX_UPLOAD_MB: int = Field(default=5, ge=1)
+    GUEST_MAX_FILE_COUNT: int = Field(default=50, ge=1)
+    GUEST_MAX_PROJECTS_PER_SESSION: int = Field(default=2, ge=1)
+    GUEST_AI_WINDOW_SECONDS: int = Field(default=3600, ge=60)
+    GUEST_AI_MAX_REQUESTS: int = Field(default=5, ge=1)
+    GUEST_AUTH_ISSUES_PER_IP_HOUR: int = Field(default=20, ge=1)
 
     # Optional integrations configured in later phases
     GEMINI_API_KEY: str | None = None

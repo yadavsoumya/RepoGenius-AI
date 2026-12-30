@@ -56,6 +56,8 @@ class ProjectTreeResponse(BaseModel):
     active_snapshot: Literal["original", "working"] = "original"
     has_working_snapshot: bool = False
     transform_mode: Literal["organize", "reconstruct"] | None = None
+    is_guest: bool = False
+    expires_at: str | None = None
     summary: ProjectSummary
     tree: list[TreeNode]
 
@@ -98,5 +100,5 @@ class SavedProjectItem(BaseModel):
 class ProjectListResponse(BaseModel):
     """Authenticated user's saved projects list response."""
 
-    persistence: Literal["supabase", "local"]
+    persistence: Literal["supabase", "local", "guest"]
     projects: list[SavedProjectItem] = Field(default_factory=list)

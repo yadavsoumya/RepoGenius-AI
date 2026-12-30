@@ -23,6 +23,7 @@ from app.services.analysis_cache import (
     set_cached_project_understanding,
 )
 from app.services.dependency_service import get_project_dependencies
+from app.services.guest_rate_limit import consume_guest_ai_quota
 from app.services.workspace_service import (
     _get_snapshot_context,
     get_workspace_tree,
@@ -286,7 +287,11 @@ def build_project_understanding_inputs(project_id: str) -> tuple[dict, str]:
     return inputs, fingerprint
 
 
-def get_or_generate_project_understanding(project_id: str) -> dict:
+def get_or_generate_project_understanding(
+    project_id: str,
+    *,
+    rate_limit_guest_id: str | None = None,
+) -> dict:
     """Return cached project understanding or generate it via Gemini."""
     inputs, fingerprint = build_project_understanding_inputs(project_id)
     cached = get_cached_project_understanding(project_id, fingerprint=fingerprint)
@@ -299,6 +304,11 @@ def get_or_generate_project_understanding(project_id: str) -> dict:
         }
 
     settings = get_settings()
+    if not settings.is_gemini_configured or not settings.GEMINI_API_KEY:
+        _get_gemini_client()
+    if rate_limit_guest_id:
+        consume_guest_ai_quota(rate_limit_guest_id)
+
     understanding = understand_project(**inputs)
     payload = understanding.model_dump()
     set_cached_project_understanding(
@@ -315,7 +325,13 @@ def get_or_generate_project_understanding(project_id: str) -> dict:
     }
 
 
-def explain_workspace_file(project_id: str, raw_path: str, snapshot: str = "auto") -> dict:
+def explain_workspace_file(
+    project_id: str,
+    raw_path: str,
+    snapshot: str = "auto",
+    *,
+    rate_limit_guest_id: str | None = None,
+) -> dict:
     """Validate file safety, check SHA-256 cache, and explain a file via Gemini."""
     file_info = read_workspace_file(project_id, raw_path, snapshot=snapshot)
     rel_path = file_info["path"]
@@ -340,12 +356,16 @@ def explain_workspace_file(project_id: str, raw_path: str, snapshot: str = "auto
             "explanation": cached["data"],
         }
 
+    settings = get_settings()
+    if not settings.is_gemini_configured or not settings.GEMINI_API_KEY:
+        _get_gemini_client()
+    if rate_limit_guest_id:
+        consume_guest_ai_quota(rate_limit_guest_id)
+
     meta = get_workspace_tree(project_id, snapshot=snapshot)
     deps = get_project_dependencies(project_id)
     file_dep = deps.get("files", {}).get(rel_path, {})
     ast_detail = deps.get("parsed_details", {}).get(rel_path, {})
-
-    settings = get_settings()
     explanation = explain_file(
         file_path=rel_path,
         content=file_info["content"],

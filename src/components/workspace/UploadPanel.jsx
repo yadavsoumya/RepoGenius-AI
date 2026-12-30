@@ -72,7 +72,13 @@ async function extractDroppedFiles(dataTransfer) {
   return Array.from(dataTransfer.files || []);
 }
 
-export default function UploadPanel({ onUploadSubmit, isUploading, progress, error }) {
+export default function UploadPanel({
+  onUploadSubmit,
+  isUploading,
+  progress,
+  error,
+  guestLimits = null,
+}) {
   const filePickerRef = useRef(null);
   const folderPickerRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -120,6 +126,20 @@ export default function UploadPanel({ onUploadSubmit, isUploading, progress, err
     const isZip =
       selectedFiles.length === 1 &&
       selectedFiles[0].name.toLowerCase().endsWith(".zip");
+
+    if (guestLimits?.max_upload_mb && totalSize > guestLimits.max_upload_mb * 1024 * 1024) {
+      setLocalError(
+        `Guest uploads are limited to ${guestLimits.max_upload_mb} MB. Sign up for larger repositories.`
+      );
+      return;
+    }
+
+    if (!isZip && guestLimits?.max_file_count && selectedFiles.length > guestLimits.max_file_count) {
+      setLocalError(
+        `Guest uploads allow up to ${guestLimits.max_file_count} files per repository. Sign up for higher limits.`
+      );
+      return;
+    }
 
     onUploadSubmit({
       zipFile: isZip ? selectedFiles[0] : null,
@@ -266,7 +286,9 @@ export default function UploadPanel({ onUploadSubmit, isUploading, progress, err
 
       <div className={styles.submitRow}>
         <span className={styles.guardNote}>
-          Read-only workspace · Path traversal &amp; zip-bomb protected
+          {guestLimits
+            ? `Temporary guest sandbox · Max ${guestLimits.max_upload_mb} MB / ${guestLimits.max_file_count} files · ${guestLimits.ai_max_requests} AI calls/hr`
+            : "Read-only workspace · Path traversal & zip-bomb protected"}
         </span>
         <button
           type="submit"

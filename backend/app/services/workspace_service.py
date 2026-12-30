@@ -2,7 +2,7 @@
 
 from collections import Counter
 import ctypes
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 from io import BytesIO
 import json
@@ -19,6 +19,7 @@ from fastapi import HTTPException, UploadFile
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.constants import (
     DEFAULT_MAX_SINGLE_FILE_BYTES,
+    DEFAULT_MAX_UNCOMPRESSED_BYTES,
     detect_language,
     is_sensitive_filename,
 )
@@ -216,6 +217,17 @@ def _get_workspaces_root() -> Path:
     return base.resolve()
 
 
+def _get_guests_root() -> Path:
+    root = _get_workspaces_root()
+    guests_root = Path(os.path.abspath(root / "_guests"))
+    if os.path.lexists(guests_root) and _is_reparse_link_or_symlink(guests_root):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid guest workspace root: symlinks and junctions are not allowed.",
+        )
+    return guests_root.resolve(strict=False)
+
+
 def _validate_project_id(project_id: str) -> str:
     try:
         parsed = uuid.UUID(project_id)
@@ -224,9 +236,7 @@ def _validate_project_id(project_id: str) -> str:
     return str(parsed)
 
 
-def _get_workspace_dirs(project_id: str) -> tuple[Path, Path, Path]:
-    safe_id = _validate_project_id(project_id)
-    root = _get_workspaces_root()
+def _resolve_workspace_under_root(root: Path, safe_id: str) -> tuple[Path, Path, Path]:
     lexical_ws = Path(os.path.abspath(root / safe_id))
     if not lexical_ws.is_relative_to(root) or lexical_ws == root:
         raise HTTPException(status_code=400, detail="Invalid project ID.")
@@ -235,12 +245,125 @@ def _get_workspace_dirs(project_id: str) -> tuple[Path, Path, Path]:
             status_code=400,
             detail="Invalid workspace path: symlinks and junctions are not allowed.",
         )
-    workspace_dir = lexical_ws.resolve()
+    workspace_dir = lexical_ws.resolve(strict=False)
     if not workspace_dir.is_relative_to(root) or workspace_dir == root:
         raise HTTPException(status_code=400, detail="Invalid project ID.")
     original_dir = workspace_dir / "original"
     meta_file = workspace_dir / "meta.json"
     return workspace_dir, original_dir, meta_file
+
+
+def _get_workspace_dirs(
+    project_id: str,
+    *,
+    is_guest: bool | None = None,
+) -> tuple[Path, Path, Path]:
+    safe_id = _validate_project_id(project_id)
+    regular_root = _get_workspaces_root()
+    guest_root = _get_guests_root()
+    if is_guest is True:
+        return _resolve_workspace_under_root(guest_root, safe_id)
+    if is_guest is False:
+        return _resolve_workspace_under_root(regular_root, safe_id)
+
+    regular_dirs = _resolve_workspace_under_root(regular_root, safe_id)
+    if os.path.lexists(regular_dirs[0]):
+        return regular_dirs
+    guest_dirs = _resolve_workspace_under_root(guest_root, safe_id)
+    if os.path.lexists(guest_dirs[0]):
+        return guest_dirs
+    return regular_dirs
+
+
+def is_guest_workspace_expired(meta: dict | None, workspace_dir: Path) -> bool:
+    """Return True if a temporary guest workspace has passed its expiry timestamp or TTL."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    if isinstance(meta, dict) and meta.get("expires_at"):
+        try:
+            expires_at = datetime.fromisoformat(str(meta["expires_at"]))
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            return now >= expires_at
+        except ValueError:
+            pass
+    try:
+        mtime = datetime.fromtimestamp(workspace_dir.stat().st_mtime, tz=timezone.utc)
+        return now >= mtime + timedelta(minutes=settings.GUEST_SESSION_TTL_MINUTES)
+    except OSError:
+        return True
+
+
+def cleanup_expired_guest_workspaces() -> int:
+    """Sweep and safely delete expired temporary workspaces under `_guests/`."""
+    guests_root = _get_guests_root()
+    if not guests_root.is_dir():
+        return 0
+    removed = 0
+    with os.scandir(guests_root) as entries:
+        dirs = [Path(entry.path) for entry in entries if entry.is_dir(follow_symlinks=False)]
+    for ws_dir in dirs:
+        meta = None
+        meta_file = ws_dir / "meta.json"
+        if meta_file.is_file():
+            try:
+                meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                meta = None
+        if is_guest_workspace_expired(meta, ws_dir):
+            if safe_remove_tree(ws_dir, allowed_root=guests_root, ignore_errors=True):
+                removed += 1
+    return removed
+
+
+def _iter_guest_project_metas(guest_user_id: str) -> list[dict]:
+    cleanup_expired_guest_workspaces()
+    guests_root = _get_guests_root()
+    if not guests_root.is_dir():
+        return []
+    metas: list[dict] = []
+    with os.scandir(guests_root) as entries:
+        dirs = [Path(entry.path) for entry in entries if entry.is_dir(follow_symlinks=False)]
+    for ws_dir in dirs:
+        meta_file = ws_dir / "meta.json"
+        if not meta_file.is_file():
+            continue
+        try:
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not meta.get("is_guest") or meta.get("user_id") != guest_user_id:
+            continue
+        metas.append(meta)
+    return metas
+
+
+def count_user_guest_workspaces(guest_user_id: str) -> int:
+    """Return count of active temporary workspaces belonging to guest_user_id."""
+    return len(_iter_guest_project_metas(guest_user_id))
+
+
+def list_guest_projects(guest_user_id: str) -> dict:
+    """List temporary workspaces belonging strictly to guest_user_id (never persisted to Supabase)."""
+    items = []
+    for meta in _iter_guest_project_metas(guest_user_id):
+        summary = meta.get("summary", {})
+        items.append(
+            {
+                "project_id": meta["project_id"],
+                "name": meta["name"],
+                "status": "temporary",
+                "file_count": summary.get("file_count", 0),
+                "detected_stack": {
+                    "languages": summary.get("detected_languages", []),
+                    "frameworks": summary.get("detected_frameworks", []),
+                },
+                "created_at": meta.get("created_at"),
+                "updated_at": meta.get("created_at"),
+            }
+        )
+    items.sort(key=lambda item: item.get("created_at") or "", reverse=True)
+    return {"persistence": "guest", "projects": items}
 
 
 async def _read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
@@ -412,10 +535,30 @@ async def create_workspace_from_upload(
     files: list[UploadFile],
     project_name: str | None = None,
     user_id: str | None = None,
+    is_guest: bool = False,
 ) -> dict:
     """Ingest a ZIP archive or multiple individual files into an isolated temporary workspace."""
     settings = get_settings()
-    max_upload_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    if is_guest:
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Valid guest session required.")
+        cleanup_expired_guest_workspaces()
+        if count_user_guest_workspaces(user_id) >= settings.GUEST_MAX_PROJECTS_PER_SESSION:
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    f"Guest sessions allow up to {settings.GUEST_MAX_PROJECTS_PER_SESSION} temporary repositories. "
+                    "Delete one or create a free account to save more projects."
+                ),
+            )
+        max_upload_mb = settings.GUEST_MAX_UPLOAD_MB
+        max_file_count = settings.GUEST_MAX_FILE_COUNT
+        max_uncompressed_bytes = min(DEFAULT_MAX_UNCOMPRESSED_BYTES, max_upload_mb * 2 * 1024 * 1024)
+    else:
+        max_upload_mb = settings.MAX_UPLOAD_MB
+        max_file_count = settings.MAX_FILE_COUNT
+        max_uncompressed_bytes = DEFAULT_MAX_UNCOMPRESSED_BYTES
+    max_upload_bytes = max_upload_mb * 1024 * 1024
 
     active_files = [item for item in files if item and item.filename]
     has_zip = zip_file is not None and bool(zip_file.filename)
@@ -439,7 +582,8 @@ async def create_workspace_from_upload(
         has_zip = True
 
     project_id = str(uuid.uuid4())
-    workspace_dir, original_dir, meta_file = _get_workspace_dirs(project_id)
+    boundary_root = _get_guests_root() if is_guest else _get_workspaces_root()
+    workspace_dir, original_dir, meta_file = _get_workspace_dirs(project_id, is_guest=is_guest)
 
     try:
         original_dir.mkdir(parents=True, exist_ok=True)
@@ -456,7 +600,8 @@ async def create_workspace_from_upload(
             extraction = safe_extract_zip(
                 zip_bytes=zip_bytes,
                 dest_dir=original_dir,
-                max_file_count=settings.MAX_FILE_COUNT,
+                max_file_count=max_file_count,
+                max_uncompressed_bytes=max_uncompressed_bytes,
             )
             kept_files = extraction.kept_files
             skipped_noise_count = extraction.skipped_noise_count
@@ -486,17 +631,17 @@ async def create_workspace_from_upload(
                     skipped_noise_count += 1
                     continue
 
-                if len(kept_files) >= settings.MAX_FILE_COUNT:
+                if len(kept_files) >= max_file_count:
                     raise HTTPException(
                         status_code=400,
-                        detail=f"Upload exceeds maximum supported file count ({settings.MAX_FILE_COUNT}).",
+                        detail=f"Upload exceeds maximum supported file count ({max_file_count}).",
                     )
 
                 remaining_budget = max_upload_bytes - total_bytes
                 if remaining_budget <= 0:
                     raise HTTPException(
                         status_code=400,
-                        detail=f"Total upload exceeds maximum allowed size ({settings.MAX_UPLOAD_MB} MB).",
+                        detail=f"Total upload exceeds maximum allowed size ({max_upload_mb} MB).",
                     )
                 file_limit = min(DEFAULT_MAX_SINGLE_FILE_BYTES, remaining_budget)
                 data = await _read_upload_limited(upload, file_limit)
@@ -521,25 +666,33 @@ async def create_workspace_from_upload(
                 detail="No supported text or source files were found in the upload.",
             )
 
-        if zip_bytes_for_storage is None and user_id:
+        if zip_bytes_for_storage is None and user_id and not is_guest:
             from app.services.supabase_service import is_supabase_persistence_configured
 
             if is_supabase_persistence_configured():
                 zip_bytes_for_storage = package_snapshot_zip_bytes(original_dir)
 
+        now_utc = datetime.now(timezone.utc)
+        expires_at = (
+            (now_utc + timedelta(minutes=settings.GUEST_SESSION_TTL_MINUTES)).isoformat()
+            if is_guest
+            else None
+        )
         meta = _build_workspace_metadata(
             project_id=project_id,
             user_id=user_id,
             name=resolved_name,
             source_type=source_type,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=now_utc.isoformat(),
             snapshot_dir=original_dir,
             records=kept_files,
             skipped_noise_count=skipped_noise_count,
+            is_guest=is_guest,
+            expires_at=expires_at,
         )
         meta_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
-        if user_id:
+        if user_id and not is_guest:
             from app.services.supabase_service import save_project_record
 
             save_project_record(
@@ -550,15 +703,16 @@ async def create_workspace_from_upload(
             )
 
         logger.info(
-            "Created workspace %s (%s files kept, %s skipped)",
+            "Created %sworkspace %s (%s files kept, %s skipped)",
+            "guest " if is_guest else "",
             project_id,
             len(kept_files),
             skipped_noise_count,
         )
         return meta
     except Exception:
-        safe_remove_tree(workspace_dir, allowed_root=_get_workspaces_root(), ignore_errors=True)
-        if user_id:
+        safe_remove_tree(workspace_dir, allowed_root=boundary_root, ignore_errors=True)
+        if user_id and not is_guest:
             from app.services.supabase_service import delete_project_record
 
             delete_project_record(project_id, user_id)
@@ -731,12 +885,19 @@ def read_workspace_file(project_id: str, raw_path: str, snapshot: str = "auto") 
     }
 
 
-def delete_workspace(project_id: str, user_id: str | None = None) -> dict:
+def delete_workspace(
+    project_id: str,
+    user_id: str | None = None,
+    *,
+    is_guest: bool = False,
+) -> dict:
     """Delete an existing workspace directory and any Supabase record/storage archives."""
-    workspace_dir, _original_dir, _meta_file = _get_workspace_dirs(project_id)
+    boundary_root = _get_guests_root() if is_guest else _get_workspaces_root()
+    workspace_dir, _original_dir, _meta_file = _get_workspace_dirs(project_id, is_guest=is_guest)
     safe_id = _validate_project_id(project_id)
-    db_record = None
     if not workspace_dir.is_dir():
+        if is_guest:
+            raise HTTPException(status_code=404, detail="Guest workspace not found or expired.")
         from app.services.supabase_service import get_project_record
 
         db_record = get_project_record(safe_id)
@@ -745,18 +906,18 @@ def delete_workspace(project_id: str, user_id: str | None = None) -> dict:
 
     if os.path.lexists(workspace_dir):
         try:
-            safe_remove_tree(workspace_dir, allowed_root=_get_workspaces_root())
+            safe_remove_tree(workspace_dir, allowed_root=boundary_root)
         except OSError as exc:
             logger.error("Failed to remove local workspace %s: %s", safe_id, exc)
             raise HTTPException(
                 status_code=500,
                 detail="Failed to delete local workspace files cleanly; remote project records were preserved.",
             ) from exc
-    if user_id:
+    if user_id and not is_guest:
         from app.services.supabase_service import delete_project_record
 
         delete_project_record(safe_id, user_id, raise_on_error=True)
-    logger.info("Deleted workspace %s", safe_id)
+    logger.info("Deleted %sworkspace %s", "guest " if is_guest else "", safe_id)
     return {"status": "ok", "project_id": safe_id, "deleted": True}
 
 
@@ -769,6 +930,9 @@ def _build_workspace_metadata(
     snapshot_dir: Path,
     records: list[ExtractedFileRecord],
     skipped_noise_count: int = 0,
+    *,
+    is_guest: bool = False,
+    expires_at: str | None = None,
 ) -> dict:
     lang_counter = Counter(detect_language(rec.rel_path) for rec in records)
     detected_languages = [
@@ -790,6 +954,8 @@ def _build_workspace_metadata(
         "name": name,
         "source_type": source_type,
         "created_at": created_at,
+        "is_guest": is_guest,
+        "expires_at": expires_at,
         "summary": {
             "file_count": len(records),
             "total_bytes": sum(rec.size_bytes for rec in records),
@@ -849,7 +1015,7 @@ def package_snapshot_zip_bytes(
 
 def ensure_local_workspace(project_id: str, db_record: dict | None = None) -> bool:
     """Hydrate missing local tmp_workspaces/{project_id} from Supabase Storage if available."""
-    workspace_dir, original_dir, meta_file = _get_workspace_dirs(project_id)
+    workspace_dir, original_dir, meta_file = _get_workspace_dirs(project_id, is_guest=False)
     if workspace_dir.is_dir() and meta_file.is_file() and original_dir.is_dir():
         return True
 

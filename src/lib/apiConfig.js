@@ -1,13 +1,13 @@
 /**
  * Frontend API configuration helper.
- * Reads VITE_API_BASE_URL from Vite environment variables with a local FastAPI fallback.
+ * Reads VITE_API_BASE_URL from Vite environment variables falling back to this site in a build and to local FastAPI in development.
  */
 
 const rawBaseUrl =
   (typeof import.meta !== "undefined" &&
     import.meta.env &&
     import.meta.env.VITE_API_BASE_URL) ||
-  "http://127.0.0.1:8000";
+  (import.meta.env?.PROD ? "" : "http://127.0.0.1:8000");
 
 export const API_BASE_URL = String(rawBaseUrl).replace(/\/+$/, "");
 

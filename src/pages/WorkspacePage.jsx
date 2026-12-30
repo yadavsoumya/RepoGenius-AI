@@ -5,6 +5,7 @@ import {
   FolderTree,
   GitBranch,
   Layers,
+  Lock,
   LogOut,
   Moon,
   Plus,
@@ -12,6 +13,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  UserPlus,
   Wrench,
 } from "lucide-react";
 import AiExplanationPanel from "../components/workspace/AiExplanationPanel.jsx";
@@ -23,6 +25,11 @@ import ProjectOverviewPanel from "../components/workspace/ProjectOverviewPanel.j
 import ReconstructPanel from "../components/workspace/ReconstructPanel.jsx";
 import RepoExplorer from "../components/workspace/RepoExplorer.jsx";
 import UploadPanel from "../components/workspace/UploadPanel.jsx";
+import {
+  clearGuestSession,
+  fetchGuestStatus,
+  getGuestSession,
+} from "../lib/guestSession.js";
 import { supabase } from "../lib/supabaseClient.js";
 import {
   applyTheme,
@@ -89,6 +96,10 @@ export default function WorkspacePage({ session = null }) {
   const { projectId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const isGuest = Boolean(session?.isGuest);
+  const activeGuestSession = isGuest ? session?.guest || getGuestSession() : null;
+  const [guestStatus, setGuestStatus] = useState(null);
 
   const [theme, setTheme] = useState(() => getActiveTheme());
   const [savedProjects, setSavedProjects] = useState([]);
@@ -212,15 +223,35 @@ export default function WorkspacePage({ session = null }) {
       setSavedProjects(Array.isArray(result?.projects) ? result.projects : []);
       setPersistenceMode(result?.persistence || "");
     } catch (err) {
+      if (isGuest && err?.status === 401) {
+        clearGuestSession();
+        navigate("/auth", { replace: true });
+        return;
+      }
       setProjectsError(err?.message || "Failed to load saved projects.");
     } finally {
       setIsLoadingProjects(false);
     }
-  }, []);
+  }, [isGuest, navigate]);
+
+  const refreshGuestQuota = useCallback(async () => {
+    if (!isGuest) {
+      setGuestStatus(null);
+      return;
+    }
+    const statusData = await fetchGuestStatus();
+    if (!statusData) {
+      clearGuestSession();
+      navigate("/auth", { replace: true });
+      return;
+    }
+    setGuestStatus(statusData);
+  }, [isGuest, navigate]);
 
   useEffect(() => {
     loadSavedProjects();
-  }, [loadSavedProjects, session?.user?.id]);
+    refreshGuestQuota();
+  }, [loadSavedProjects, refreshGuestQuota, session?.user?.id, activeGuestSession?.guest_id]);
 
   useEffect(() => {
     setSnapshotView("auto");
@@ -256,7 +287,9 @@ export default function WorkspacePage({ session = null }) {
         handleSelectFile(firstPath, projectId, "auto");
       }
       loadDependencies(projectId);
-      loadDiff(projectId);
+      if (!isGuest) {
+        loadDiff(projectId);
+      }
       return;
     }
 
@@ -275,10 +308,17 @@ export default function WorkspacePage({ session = null }) {
           handleSelectFile(firstPath, projectId, "auto");
         }
         loadDependencies(projectId);
-        loadDiff(projectId);
+        if (!isGuest) {
+          loadDiff(projectId);
+        }
       })
       .catch((err) => {
         if (cancelled) return;
+        if (isGuest && err?.status === 401) {
+          clearGuestSession();
+          navigate("/auth", { replace: true });
+          return;
+        }
         setProject(null);
         setTreeError(err.message || "Failed to load project workspace.");
       })
@@ -289,7 +329,7 @@ export default function WorkspacePage({ session = null }) {
     return () => {
       cancelled = true;
     };
-  }, [projectId, location.state, handleSelectFile, loadDependencies, loadDiff]);
+  }, [projectId, location.state, handleSelectFile, loadDependencies, loadDiff, isGuest, navigate]);
 
   const availableFiles = useMemo(
     () => collectAllFilePaths(project?.tree),
@@ -357,7 +397,7 @@ export default function WorkspacePage({ session = null }) {
         projectName,
         onProgress: setUploadProgress,
       });
-      await loadSavedProjects();
+      await Promise.all([loadSavedProjects(), refreshGuestQuota()]);
       navigate(`/workspace/${created.project_id}`, {
         state: { initialProject: created },
       });
@@ -373,7 +413,7 @@ export default function WorkspacePage({ session = null }) {
     setIsDeleting(true);
     try {
       await deleteProject(project.project_id);
-      await loadSavedProjects();
+      await Promise.all([loadSavedProjects(), refreshGuestQuota()]);
       navigate("/workspace", { replace: true });
     } catch (err) {
       setTreeError(err.message || "Failed to delete workspace.");
@@ -386,7 +426,13 @@ export default function WorkspacePage({ session = null }) {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    clearGuestSession();
     navigate("/", { replace: true });
+  }
+
+  function handleExitGuest() {
+    clearGuestSession();
+    navigate("/auth", { replace: true });
   }
 
   async function handleRunFullAnalyze() {
@@ -417,6 +463,7 @@ export default function WorkspacePage({ session = null }) {
     } finally {
       setIsLoadingDeps(false);
       setIsLoadingOverview(false);
+      refreshGuestQuota();
     }
   }
 
@@ -431,6 +478,7 @@ export default function WorkspacePage({ session = null }) {
       setOverviewError(err.message || "Failed to generate overview.");
     } finally {
       setIsLoadingOverview(false);
+      refreshGuestQuota();
     }
   }
 
@@ -448,6 +496,7 @@ export default function WorkspacePage({ session = null }) {
       setExplainError(err.message || "Failed to explain selected file.");
     } finally {
       setIsLoadingExplain(false);
+      refreshGuestQuota();
     }
   }
 
@@ -523,6 +572,39 @@ export default function WorkspacePage({ session = null }) {
 
   const activeSnapshot = project?.active_snapshot || "original";
   const hasWorking = Boolean(project?.has_working_snapshot);
+  const guestLimits = guestStatus?.limits || activeGuestSession?.limits || null;
+  const guestAiRemaining =
+    guestStatus?.ai_remaining ?? guestLimits?.ai_max_requests ?? null;
+  const guestAiLimit =
+    guestStatus?.ai_limit ?? guestLimits?.ai_max_requests ?? null;
+
+  function renderGuestFeatureGate(featureTitle, description) {
+    return (
+      <div className={styles.gatedPanel}>
+        <div className={styles.gatedIcon}>
+          <Lock size={16} />
+        </div>
+        <h3>{featureTitle}</h3>
+        <p>{description}</p>
+        <div className={styles.gatedActions}>
+          <button
+            type="button"
+            className={styles.primaryActionBtn}
+            onClick={() => navigate("/auth?mode=signup")}
+          >
+            <UserPlus size={13} /> Sign Up to Unlock
+          </button>
+          <button
+            type="button"
+            className={styles.actionBtn}
+            onClick={() => navigate("/auth")}
+          >
+            Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.shell}>
@@ -560,7 +642,9 @@ export default function WorkspacePage({ session = null }) {
                 <span>{project.name}</span>
                 <span className={styles.sourceTag}>· {project.source_type}</span>
               </div>
-              {hasWorking ? (
+              {isGuest ? (
+                <span className={styles.projectBadge}>GUEST · TEMPORARY</span>
+              ) : hasWorking ? (
                 <div className={styles.snapshotSwitch} role="group" aria-label="Snapshot selector">
                   <button
                     type="button"
@@ -585,9 +669,14 @@ export default function WorkspacePage({ session = null }) {
         </div>
 
         <div className={styles.rightGroup}>
+          {isGuest && guestAiRemaining !== null && guestAiLimit !== null && (
+            <span className={styles.projectBadge} title="Server-enforced guest AI quota per hour">
+              AI {guestAiRemaining}/{guestAiLimit} left
+            </span>
+          )}
           {project && (
             <>
-              {hasWorking && (
+              {hasWorking && !isGuest && (
                 <button
                   type="button"
                   className={styles.actionBtn}
@@ -606,7 +695,11 @@ export default function WorkspacePage({ session = null }) {
                 <Sparkles size={13} />{" "}
                 {isLoadingOverview ? "Analyzing..." : "Analyze Repo"}
               </button>
-              <ExportButton projectId={project.project_id} />
+              <ExportButton
+                projectId={project.project_id}
+                isGuest={isGuest}
+                onRequireAccount={() => navigate("/auth?mode=signup")}
+              />
               <button
                 type="button"
                 className={styles.actionBtn}
@@ -625,7 +718,24 @@ export default function WorkspacePage({ session = null }) {
             </>
           )}
 
-          {session?.user && (
+          {isGuest ? (
+            <>
+              <button
+                type="button"
+                className={styles.primaryActionBtn}
+                onClick={() => navigate("/auth?mode=signup")}
+              >
+                <UserPlus size={13} /> Sign Up to Save
+              </button>
+              <button
+                type="button"
+                className={styles.actionBtn}
+                onClick={handleExitGuest}
+              >
+                <LogOut size={13} /> Exit Guest
+              </button>
+            </>
+          ) : session?.user ? (
             <button
               type="button"
               className={styles.actionBtn}
@@ -634,7 +744,7 @@ export default function WorkspacePage({ session = null }) {
             >
               <LogOut size={13} /> Sign Out
             </button>
-          )}
+          ) : null}
 
           <div className={styles.themeSwitch} role="group" aria-label="Color theme">
             <button
@@ -663,26 +773,56 @@ export default function WorkspacePage({ session = null }) {
 
       {!projectId ? (
         <main className={styles.mainUpload}>
+          {isGuest && (
+            <section className={styles.guestBanner} aria-label="Guest mode limits">
+              <div className={styles.guestBannerCopy}>
+                <strong>Guest Mode (Temporary Sandbox)</strong>
+                <span>
+                  Uploads are temporary (up to {guestLimits?.max_projects ?? 2} projects,{" "}
+                  {guestLimits?.max_upload_mb ?? 5} MB / {guestLimits?.max_file_count ?? 50} files
+                  each, {guestLimits?.ai_max_requests ?? 5} AI calls/hr) and are not saved to
+                  cloud storage. Sign up to save projects and unlock Organize Mode, Reconstruct
+                  Mode, and ZIP Export.
+                </span>
+              </div>
+              <button
+                type="button"
+                className={styles.primaryActionBtn}
+                onClick={() => navigate("/auth?mode=signup")}
+              >
+                <UserPlus size={13} /> Create Free Account
+              </button>
+            </section>
+          )}
           <UploadPanel
             onUploadSubmit={handleUploadSubmit}
             isUploading={isUploading}
             progress={uploadProgress}
             error={uploadError}
+            guestLimits={isGuest ? guestLimits : null}
           />
           <section className={styles.savedSection} aria-label="Saved repositories">
             <div className={styles.savedHeader}>
-              <h2 className={styles.savedTitle}>Your Saved Repositories</h2>
+              <h2 className={styles.savedTitle}>
+                {isGuest ? "Temporary Guest Repositories" : "Your Saved Repositories"}
+              </h2>
               <span className={styles.savedTag}>
-                {persistenceMode === "supabase" ? "Supabase Synced" : "Workspace History"}
+                {isGuest || persistenceMode === "guest"
+                  ? "Temporary · Not Saved"
+                  : persistenceMode === "supabase"
+                    ? "Supabase Synced"
+                    : "Workspace History"}
               </span>
             </div>
             {isLoadingProjects ? (
-              <div className={styles.savedNotice}>Loading saved repositories...</div>
+              <div className={styles.savedNotice}>Loading repositories...</div>
             ) : projectsError ? (
               <div className={styles.savedNotice}>{projectsError}</div>
             ) : savedProjects.length === 0 ? (
               <div className={styles.savedNotice}>
-                No saved repositories yet. Upload a ZIP archive or project folder above to start.
+                {isGuest
+                  ? "No temporary repositories yet. Upload a small project above to explore and run limited AI analysis."
+                  : "No saved repositories yet. Upload a ZIP archive or project folder above to start."}
               </div>
             ) : (
               <div className={styles.savedList}>
@@ -817,31 +957,43 @@ export default function WorkspacePage({ session = null }) {
                   availableFiles={availableFiles}
                 />
               )}
-              {activeTab === "organize" && (
-                <OrganizePanel
-                  availableFiles={availableFiles}
-                  plan={organizePlan}
-                  diff={diffData}
-                  isPlanning={isPlanningOrganize}
-                  isApplying={isApplyingOrganize}
-                  error={organizeError}
-                  applyMessage={organizeApplyMsg}
-                  onGeneratePlan={handleGenerateOrganizePlan}
-                  onApplySelected={handleApplyOrganize}
-                />
-              )}
-              {activeTab === "reconstruct" && (
-                <ReconstructPanel
-                  plan={reconstructPlan}
-                  diff={diffData}
-                  isPlanning={isPlanningReconstruct}
-                  isApplying={isApplyingReconstruct}
-                  error={reconstructError}
-                  applyMessage={reconstructApplyMsg}
-                  onGeneratePlan={handleGenerateReconstructPlan}
-                  onApplySelected={handleApplyReconstruct}
-                />
-              )}
+              {activeTab === "organize" &&
+                (isGuest ? (
+                  renderGuestFeatureGate(
+                    "Organize Mode requires an account",
+                    "Create a free RepoGenius account to generate AI folder organization plans, rewrite relative imports, save projects persistently, and export ZIP archives."
+                  )
+                ) : (
+                  <OrganizePanel
+                    availableFiles={availableFiles}
+                    plan={organizePlan}
+                    diff={diffData}
+                    isPlanning={isPlanningOrganize}
+                    isApplying={isApplyingOrganize}
+                    error={organizeError}
+                    applyMessage={organizeApplyMsg}
+                    onGeneratePlan={handleGenerateOrganizePlan}
+                    onApplySelected={handleApplyOrganize}
+                  />
+                ))}
+              {activeTab === "reconstruct" &&
+                (isGuest ? (
+                  renderGuestFeatureGate(
+                    "Reconstruct Mode requires an account",
+                    "Create a free RepoGenius account to restructure architecture, fix circular dependencies with AST diffs, save repositories, and export updated ZIPs."
+                  )
+                ) : (
+                  <ReconstructPanel
+                    plan={reconstructPlan}
+                    diff={diffData}
+                    isPlanning={isPlanningReconstruct}
+                    isApplying={isApplyingReconstruct}
+                    error={reconstructError}
+                    applyMessage={reconstructApplyMsg}
+                    onGeneratePlan={handleGenerateReconstructPlan}
+                    onApplySelected={handleApplyReconstruct}
+                  />
+                ))}
             </div>
           </aside>
         </main>

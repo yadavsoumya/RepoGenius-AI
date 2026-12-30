@@ -1,3 +1,4 @@
+import { getGuestSession, MAX_RETRIES, RETRY_DELAY_MS } from "../lib/guestSession.js";
 import { buildApiUrl } from "../lib/apiConfig.js";
 import { requireAuthHeader } from "../lib/supabaseClient.js";
 import {
@@ -39,52 +40,57 @@ export async function uploadProject({
       formData.append("project_name", projectName.trim());
     }
 
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", buildApiUrl("/api/projects/upload"));
-    xhr.setRequestHeader("Authorization", authHeaders.Authorization);
+    const send = (retriesLeft) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", buildApiUrl("/api/projects/upload"));
+      xhr.setRequestHeader("Authorization", authHeaders.Authorization);
 
-    xhr.upload.onprogress = (event) => {
-      if (
-        typeof onProgress === "function" &&
-        event.lengthComputable &&
-        event.total > 0
-      ) {
-        const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
-        onProgress({
-          percent,
-          phase: percent >= 100 ? "processing" : "uploading",
-        });
-      }
-    };
+      xhr.upload.onprogress = (event) => {
+        if (
+          typeof onProgress === "function" &&
+          event.lengthComputable &&
+          event.total > 0
+        ) {
+          const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+          onProgress({
+            percent,
+            phase: percent >= 100 ? "processing" : "uploading",
+          });
+        }
+      };
 
-    xhr.onload = () => {
-      let payload = null;
-      try {
-        payload = xhr.responseText ? JSON.parse(xhr.responseText) : null;
-      } catch {
-        payload = null;
-      }
+      xhr.onload = () => {
+        let payload = null;
+        try {
+          payload = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch {
+          payload = null;
+        }
 
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(payload);
-      } else {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(payload);
+        } else if (xhr.status === 401 && retriesLeft > 0 && getGuestSession()) {
+          setTimeout(() => send(retriesLeft - 1), RETRY_DELAY_MS);
+        } else {
+          reject(
+            new Error(
+              extractErrorMessage(payload, `Upload failed with status ${xhr.status}.`)
+            )
+          );
+        }
+      };
+
+      xhr.onerror = () => {
         reject(
           new Error(
-            extractErrorMessage(payload, `Upload failed with status ${xhr.status}.`)
+            "Could not reach the RepoGenius server. Please try again in a minute."
           )
         );
-      }
-    };
+      };
 
-    xhr.onerror = () => {
-      reject(
-        new Error(
-          "Could not reach the RepoGenius backend API. Make sure the FastAPI server is running on port 8000."
-        )
-      );
+      xhr.send(formData);
     };
-
-    xhr.send(formData);
+    send(MAX_RETRIES);
   });
 }
 

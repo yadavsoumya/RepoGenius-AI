@@ -1,5 +1,7 @@
 # RepoGenius AI
 
+Live demo: https://repogenius-ai.vercel.app (choose Try Without Login)
+
 AI-powered platform for exploring, analyzing, organizing, and reconstructing code repositories using **Tree-sitter AST parsing**, **Google Gemini**, and **Supabase** persistence.
 
 ## Features

@@ -2,7 +2,11 @@
 
 from fastapi import APIRouter, Depends
 
-from app.core.auth import AuthenticatedUser, get_current_user, verify_project_ownership
+from app.core.auth import (
+    AuthenticatedUser,
+    require_registered_user,
+    verify_project_ownership,
+)
 from app.schemas.transform import (
     ApplyPlanRequest,
     ApplyPlanResponse,
@@ -91,7 +95,7 @@ def _sync_applied_transform_to_supabase(
 )
 def create_organize_plan(
     project_id: str,
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> OrganizePlanResponse:
     """Propose safe directory organization moves without touching disk files."""
     verify_project_ownership(project_id, current_user)
@@ -108,7 +112,7 @@ def create_organize_plan(
 def apply_organize_plan(
     project_id: str,
     payload: ApplyPlanRequest,
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> ApplyPlanResponse:
     """Copy original/ -> working/ (if needed), execute approved moves, and rewrite imports."""
     verify_project_ownership(project_id, current_user)
@@ -131,7 +135,7 @@ def apply_organize_plan(
 )
 def create_reconstruct_plan(
     project_id: str,
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> ReconstructPlanResponse:
     """Propose structural reorganization moves and split/cleanup guidance without modifying disk."""
     verify_project_ownership(project_id, current_user)
@@ -148,7 +152,7 @@ def create_reconstruct_plan(
 def apply_reconstruct_plan(
     project_id: str,
     payload: ApplyPlanRequest,
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> ApplyPlanResponse:
     """Copy original/ -> working/ (if needed), execute approved reconstruction moves, and rewrite imports."""
     verify_project_ownership(project_id, current_user)
@@ -171,7 +175,7 @@ def apply_reconstruct_plan(
 )
 def read_project_diff(
     project_id: str,
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> ProjectDiffResponse:
     """Return real moved/modified files, rewritten imports, and unified diffs."""
     verify_project_ownership(project_id, current_user)
@@ -186,7 +190,7 @@ def read_project_diff(
 )
 def reset_working_snapshot(
     project_id: str,
-    current_user: AuthenticatedUser = Depends(get_current_user),
+    current_user: AuthenticatedUser = Depends(require_registered_user),
 ) -> ResetWorkingResponse:
     """Safely remove working/ directory while leaving original/ intact."""
     verify_project_ownership(project_id, current_user)

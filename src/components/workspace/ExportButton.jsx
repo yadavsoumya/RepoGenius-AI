@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Lock } from "lucide-react";
 import { downloadProjectExport } from "../../services/projectApi.js";
 import styles from "./ExportButton.module.css";
 
-export default function ExportButton({ projectId }) {
+export default function ExportButton({
+  projectId,
+  isGuest = false,
+  onRequireAccount = null,
+}) {
   const [includeReport, setIncludeReport] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState("");
@@ -19,6 +23,22 @@ export default function ExportButton({ projectId }) {
     } finally {
       setIsExporting(false);
     }
+  }
+
+  if (isGuest) {
+    return (
+      <div className={styles.wrap}>
+        <button
+          type="button"
+          className={styles.exportBtn}
+          onClick={() => onRequireAccount?.()}
+          title="Create a free account to export clean repository ZIP archives and reports"
+        >
+          <Lock size={13} />
+          Sign Up to Export
+        </button>
+      </div>
+    );
   }
 
   return (

@@ -36,7 +36,8 @@ def analyze_project(
     """Compute AST dependencies immediately; generate Gemini overview if configured."""
     verify_project_ownership(project_id, current_user)
     dependencies = analyze_project_dependencies(project_id)
-    save_dependency_edges(project_id, dependencies.get("edges", []))
+    if not current_user.is_guest:
+        save_dependency_edges(project_id, dependencies.get("edges", []))
     settings = get_settings()
 
     if not settings.is_gemini_configured:
@@ -54,12 +55,16 @@ def analyze_project(
         )
 
     try:
-        understanding_result = get_or_generate_project_understanding(project_id)
-        save_ai_analysis(
-            project_id=project_id,
-            analysis_type="project_understanding",
-            result=understanding_result["understanding"],
+        understanding_result = get_or_generate_project_understanding(
+            project_id,
+            rate_limit_guest_id=current_user.id if current_user.is_guest else None,
         )
+        if not current_user.is_guest:
+            save_ai_analysis(
+                project_id=project_id,
+                analysis_type="project_understanding",
+                result=understanding_result["understanding"],
+            )
         return AnalyzeProjectResponse(
             project_id=dependencies["project_id"],
             dependencies=DependencyGraphResponse.model_validate(dependencies),
@@ -73,7 +78,7 @@ def analyze_project(
         return AnalyzeProjectResponse(
             project_id=dependencies["project_id"],
             dependencies=DependencyGraphResponse.model_validate(dependencies),
-            ai_status="error",
+            ai_status="rate_limited" if exc.status_code == 429 else "error",
             ai_message=str(exc.detail),
             understanding=None,
             model=None,
@@ -107,12 +112,16 @@ def read_understanding(
 ) -> ProjectUnderstandingResponse:
     """Return cached or freshly generated Gemini architecture summary (503 if key missing)."""
     verify_project_ownership(project_id, current_user)
-    result = get_or_generate_project_understanding(project_id)
-    save_ai_analysis(
-        project_id=project_id,
-        analysis_type="project_understanding",
-        result=result["understanding"],
+    result = get_or_generate_project_understanding(
+        project_id,
+        rate_limit_guest_id=current_user.id if current_user.is_guest else None,
     )
+    if not current_user.is_guest:
+        save_ai_analysis(
+            project_id=project_id,
+            analysis_type="project_understanding",
+            result=result["understanding"],
+        )
     return ProjectUnderstandingResponse.model_validate(result)
 
 
@@ -128,12 +137,18 @@ def explain_file_route(
 ) -> ExplainFileResponse:
     """Return cached or fresh Gemini explanation for a safe non-sensitive file."""
     verify_project_ownership(project_id, current_user)
-    result = explain_workspace_file(project_id, payload.path, snapshot=payload.snapshot)
-    save_ai_analysis(
-        project_id=project_id,
-        analysis_type="file_explanation",
-        result=result["explanation"],
-        file_path=result["path"],
-        content_hash=result["sha256"],
+    result = explain_workspace_file(
+        project_id,
+        payload.path,
+        snapshot=payload.snapshot,
+        rate_limit_guest_id=current_user.id if current_user.is_guest else None,
     )
+    if not current_user.is_guest:
+        save_ai_analysis(
+            project_id=project_id,
+            analysis_type="file_explanation",
+            result=result["explanation"],
+            file_path=result["path"],
+            content_hash=result["sha256"],
+        )
     return ExplainFileResponse.model_validate(result)

@@ -17,6 +17,7 @@ from app.services.workspace_service import (
     create_workspace_from_upload,
     delete_workspace,
     get_workspace_tree,
+    list_guest_projects,
     read_workspace_file,
 )
 
@@ -31,7 +32,9 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 def get_user_projects(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> ProjectListResponse:
-    """Return projects owned strictly by the authenticated user."""
+    """Return projects owned strictly by the authenticated user (or isolated temporary guest projects)."""
+    if current_user.is_guest:
+        return ProjectListResponse.model_validate(list_guest_projects(current_user.id))
     result = list_user_projects(current_user.id, _get_workspaces_root())
     return ProjectListResponse.model_validate(result)
 
@@ -54,6 +57,7 @@ async def upload_project(
         files=files,
         project_name=project_name,
         user_id=current_user.id,
+        is_guest=current_user.is_guest,
     )
     return ProjectTreeResponse.model_validate(result)
 
@@ -102,5 +106,5 @@ def remove_project(
 ) -> DeleteProjectResponse:
     """Remove all files for the specified workspace owned by current_user."""
     verify_project_ownership(project_id, current_user)
-    result = delete_workspace(project_id, user_id=current_user.id)
+    result = delete_workspace(project_id, user_id=current_user.id, is_guest=current_user.is_guest)
     return DeleteProjectResponse.model_validate(result)

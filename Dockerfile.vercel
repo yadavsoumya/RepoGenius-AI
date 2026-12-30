@@ -1,0 +1,19 @@
+# The public demo: website and API in one container.
+FROM node:24-slim AS web
+WORKDIR /web
+COPY package.json package-lock.json vite.config.js index.html ./
+RUN npm ci
+COPY src src
+RUN npm run build
+
+FROM python:3.13-slim
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/app app
+COPY backend/serve.py .
+COPY --from=web /web/dist web
+# Vercel refuses requests over 4.5 MB.
+# shortcut: guest projects live inside one running container and are lost when it stops, use shared storage if the demo gets busy.
+ENV PORT=80 APP_ENV=production TEMP_WORKSPACE_DIR=/tmp/workspaces MAX_UPLOAD_MB=4 GUEST_MAX_UPLOAD_MB=4
+CMD ["sh", "-c", "exec uvicorn serve:app --host 0.0.0.0 --port $PORT"]

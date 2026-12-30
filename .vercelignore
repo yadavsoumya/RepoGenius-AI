@@ -1,0 +1,10 @@
+.env
+.env.*
+.git
+node_modules
+dist
+landing-backup
+backend/.env
+backend/.venv
+backend/tests
+backend/tmp_workspaces

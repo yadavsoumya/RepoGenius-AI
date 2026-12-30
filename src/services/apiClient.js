@@ -1,4 +1,5 @@
 import { buildApiUrl } from "../lib/apiConfig.js";
+import { fetchRetrying401 } from "../lib/guestSession.js";
 import { requireAuthHeader } from "../lib/supabaseClient.js";
 
 export function extractErrorMessage(payload, fallback) {
@@ -38,7 +39,7 @@ export async function authorizedFetch(path, options = {}) {
     ...authHeaders,
     ...(options.headers || {}),
   };
-  return fetch(buildApiUrl(path), {
+  return fetchRetrying401(buildApiUrl(path), {
     ...options,
     headers: mergedHeaders,
   });
