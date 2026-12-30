@@ -1,6 +1,6 @@
 # RepoGenius AI
 
-Live demo: https://repogenius-ai.vercel.app (choose Try Without Login)
+Live demo: https://repogenius-ai.vercel.app (choose Try Without Login). Accounts and saved projects need your own Supabase project, so they are off in the demo.
 
 AI-powered platform for exploring, analyzing, organizing, and reconstructing code repositories using **Tree-sitter AST parsing**, **Google Gemini**, and **Supabase** persistence.
 

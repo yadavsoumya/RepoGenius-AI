@@ -32,7 +32,7 @@ import {
   fetchGuestStatus,
   getGuestSession,
 } from "../lib/guestSession.js";
-import { supabase } from "../lib/supabaseClient.js";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient.js";
 import {
   applyTheme,
   getActiveTheme,
@@ -633,23 +633,25 @@ export default function WorkspacePage({ session = null }) {
           <Lock size={16} />
         </div>
         <h3>{featureTitle}</h3>
-        <p>{description}</p>
-        <div className={styles.gatedActions}>
-          <button
-            type="button"
-            className={styles.primaryActionBtn}
-            onClick={() => navigate("/auth?mode=signup")}
-          >
-            <UserPlus size={13} /> Sign Up to Unlock
-          </button>
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={() => navigate("/auth")}
-          >
-            Sign In
-          </button>
-        </div>
+        <p>{isSupabaseConfigured ? description : "Accounts are closed on this demo."}</p>
+        {isSupabaseConfigured && (
+          <div className={styles.gatedActions}>
+            <button
+              type="button"
+              className={styles.primaryActionBtn}
+              onClick={() => navigate("/auth?mode=signup")}
+            >
+              <UserPlus size={13} /> Sign Up to Unlock
+            </button>
+            <button
+              type="button"
+              className={styles.actionBtn}
+              onClick={() => navigate("/auth")}
+            >
+              Sign In
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -743,11 +745,13 @@ export default function WorkspacePage({ session = null }) {
                 <Sparkles size={13} />{" "}
                 {isLoadingOverview ? "Analyzing..." : "Analyze Repo"}
               </button>
-              <ExportButton
-                projectId={project.project_id}
-                isGuest={isGuest}
-                onRequireAccount={() => navigate("/auth?mode=signup")}
-              />
+              {(!isGuest || isSupabaseConfigured) && (
+                <ExportButton
+                  projectId={project.project_id}
+                  isGuest={isGuest}
+                  onRequireAccount={() => navigate("/auth?mode=signup")}
+                />
+              )}
               <button
                 type="button"
                 className={styles.actionBtn}
@@ -768,13 +772,15 @@ export default function WorkspacePage({ session = null }) {
 
           {isGuest ? (
             <>
-              <button
-                type="button"
-                className={styles.primaryActionBtn}
-                onClick={() => navigate("/auth?mode=signup")}
-              >
-                <UserPlus size={13} /> Sign Up to Save
-              </button>
+              {isSupabaseConfigured && (
+                <button
+                  type="button"
+                  className={styles.primaryActionBtn}
+                  onClick={() => navigate("/auth?mode=signup")}
+                >
+                  <UserPlus size={13} /> Sign Up to Save
+                </button>
+              )}
               <button
                 type="button"
                 className={styles.actionBtn}
@@ -827,19 +833,22 @@ export default function WorkspacePage({ session = null }) {
                 <strong>Guest Mode (Temporary Sandbox)</strong>
                 <span>
                   Uploads are temporary (up to {guestLimits?.max_projects ?? 2} projects,{" "}
-                  {guestLimits?.max_upload_mb ?? 5} MB / {guestLimits?.max_file_count ?? 50} files
+                  {guestLimits?.max_upload_mb ?? 5} MB / {guestLimits?.max_file_count ?? 200} files
                   each, {guestLimits?.ai_max_requests ?? 5} AI calls/hr) and are not saved to
-                  cloud storage. Sign up to save projects and unlock Organize Mode, Reconstruct
-                  Mode, and ZIP Export.
+                  cloud storage.
+                  {isSupabaseConfigured &&
+                    " Sign up to save projects and unlock Organize Mode, Reconstruct Mode, and ZIP Export."}
                 </span>
               </div>
-              <button
-                type="button"
-                className={styles.primaryActionBtn}
-                onClick={() => navigate("/auth?mode=signup")}
-              >
-                <UserPlus size={13} /> Create Free Account
-              </button>
+              {isSupabaseConfigured && (
+                <button
+                  type="button"
+                  className={styles.primaryActionBtn}
+                  onClick={() => navigate("/auth?mode=signup")}
+                >
+                  <UserPlus size={13} /> Create Free Account
+                </button>
+              )}
             </section>
           )}
           <UploadPanel

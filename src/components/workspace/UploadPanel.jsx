@@ -131,14 +131,14 @@ export default function UploadPanel({
 
     if (guestLimits?.max_upload_mb && totalSize > guestLimits.max_upload_mb * 1024 * 1024) {
       setLocalError(
-        `Guest uploads are limited to ${guestLimits.max_upload_mb} MB. Sign up for larger repositories.`
+        `Guest uploads are limited to ${guestLimits.max_upload_mb} MB.`
       );
       return;
     }
 
     if (!isZip && guestLimits?.max_file_count && selectedFiles.length > guestLimits.max_file_count) {
       setLocalError(
-        `Guest uploads allow up to ${guestLimits.max_file_count} files per repository. Sign up for higher limits.`
+        `Guest uploads allow up to ${guestLimits.max_file_count} files per repository.`
       );
       return;
     }

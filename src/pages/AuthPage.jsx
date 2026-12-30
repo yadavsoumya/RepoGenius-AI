@@ -632,8 +632,8 @@ VITE_SUPABASE_ANON_KEY=your-supabase-anon-key`}
               </button>
               <p className={styles.guestHint}>
                 Explore limited uploads in a temporary sandbox (small
-                projects of up to 50 files &amp; rate-limited AI). Sign up to save projects or use
-                Organize, Reconstruct, and ZIP Export.
+                projects of up to 200 files &amp; rate-limited AI).
+                {isSupabaseConfigured && " Sign up to save projects or use Organize, Reconstruct, and ZIP Export."}
               </p>
             </div>
           )}
