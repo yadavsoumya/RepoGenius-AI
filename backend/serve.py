@@ -18,4 +18,5 @@ def website(path: str) -> FileResponse:
     """React handles every page address, so all of them get the same file."""
     if path == "api" or path.startswith("api/"):
         raise HTTPException(status_code=404, detail="Not Found")
-    return FileResponse(WEB / "index.html")
+    # Without this, browsers keep an old page that points to files the next release removes.
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})

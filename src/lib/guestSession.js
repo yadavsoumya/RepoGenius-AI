@@ -4,7 +4,7 @@ const GUEST_STORAGE_KEY = "repogenius-guest-session";
 export const GUEST_SESSION_EVENT = "repogenius:guest-session-changed";
 
 export const RETRY_DELAY_MS = 300;
-export const MAX_RETRIES = 5;
+export const MAX_RETRIES = 10;
 
 /**
  * A guest lives on one copy of the server. A busy host may run a second copy, which answers 401
