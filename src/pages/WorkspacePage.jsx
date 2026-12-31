@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -299,6 +299,9 @@ export default function WorkspacePage({ session = null }) {
         handleSelectFile(firstPath, projectId, "auto");
       }
       loadDependencies(projectId);
+      if (location.state.checkClaims) {
+        handleCheckClaims(projectId);
+      }
       if (!isGuest) {
         loadDiff(projectId);
       }
@@ -420,7 +423,7 @@ export default function WorkspacePage({ session = null }) {
     }
   }
 
-  async function handleGithubImport({ url, projectName }) {
+  async function handleGithubImport({ url, projectName, checkClaims: thenCheck = false }) {
     setIsUploading(true);
     setUploadError("");
     setUploadProgress({ percent: 100, phase: "importing" });
@@ -428,7 +431,7 @@ export default function WorkspacePage({ session = null }) {
       const created = await importGithubProject(url, projectName);
       await Promise.all([loadSavedProjects(), refreshGuestQuota()]);
       navigate(`/workspace/${created.project_id}`, {
-        state: { initialProject: created },
+        state: { initialProject: created, checkClaims: thenCheck },
       });
     } catch (err) {
       setUploadError(err.message || "Import failed.");
@@ -437,12 +440,22 @@ export default function WorkspacePage({ session = null }) {
     }
   }
 
-  async function handleCheckClaims() {
-    if (!project?.project_id || isCheckingClaims) return;
+  // A link pasted on the homepage arrives here: import it, then check it.
+  const requestedUrl = useRef(location.state?.githubUrl || "");
+  const importStarted = useRef(false);
+  useEffect(() => {
+    if (!requestedUrl.current || importStarted.current) return;
+    importStarted.current = true;
+    navigate("/workspace", { replace: true }); // So Back and Refresh do not import it again.
+    handleGithubImport({ url: requestedUrl.current, checkClaims: true });
+  }, []);
+
+  async function handleCheckClaims(targetProjectId) {
+    if (isCheckingClaims) return;
     setIsCheckingClaims(true);
     setClaimsError("");
     try {
-      setClaimsResult(await checkClaims(project.project_id));
+      setClaimsResult(await checkClaims(targetProjectId));
     } catch (err) {
       setClaimsError(err.message || "Failed to check README claims.");
     } finally {
@@ -781,13 +794,15 @@ export default function WorkspacePage({ session = null }) {
                   <UserPlus size={13} /> Sign Up to Save
                 </button>
               )}
-              <button
-                type="button"
-                className={styles.actionBtn}
-                onClick={handleExitGuest}
-              >
-                <LogOut size={13} /> Exit Guest
-              </button>
+              {isSupabaseConfigured && (
+                <button
+                  type="button"
+                  className={styles.actionBtn}
+                  onClick={handleExitGuest}
+                >
+                  <LogOut size={13} /> Exit Guest
+                </button>
+              )}
             </>
           ) : session?.user ? (
             <button
@@ -854,6 +869,7 @@ export default function WorkspacePage({ session = null }) {
           <UploadPanel
             onUploadSubmit={handleUploadSubmit}
             onGithubImport={handleGithubImport}
+            initialGithubUrl={requestedUrl.current}
             isUploading={isUploading}
             progress={uploadProgress}
             error={uploadError}
@@ -995,10 +1011,10 @@ export default function WorkspacePage({ session = null }) {
             <div className={styles.tabBody}>
               {activeTab === "claims" && (
                 <ClaimsPanel
-                  result={claimsResult}
+                  result={claimsResult?.project_id === projectId ? claimsResult : null}
                   isLoading={isCheckingClaims}
                   error={claimsError}
-                  onCheck={handleCheckClaims}
+                  onCheck={() => handleCheckClaims(project.project_id)}
                   onOpenEvidence={handleOpenEvidence}
                 />
               )}

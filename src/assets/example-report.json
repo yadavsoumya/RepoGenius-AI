@@ -1,0 +1,455 @@
+{
+ "repo": "https://github.com/yadavsoumya/AI-PDF-Reader",
+ "checked_on": "2026-12-31",
+ "result": {
+  "model": "gemini-3.5-flash-lite",
+  "cached": false,
+  "report": {
+   "readme_path": "AI-PDF-Reader-HEAD/README.md",
+   "findings": [
+    {
+     "claim": "Native PDF pages with 30 or more selectable characters are extracted directly using PyMuPDF.",
+     "verdict": "verified",
+     "explanation": "The backend checks if the page text length is at least MIN_NATIVE_TEXT_CHARS and extracts native text via PyMuPDF.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/pdf_extractor.py",
+       "start_line": 118,
+       "end_line": 118,
+       "quote": "def extract_pdf_pages(pdf_bytes: bytes) -> ExtractionResult:"
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/pdf_extractor.py",
+       "start_line": 152,
+       "end_line": 152,
+       "quote": "        for idx in range(page_count):"
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/pdf_extractor.py",
+       "start_line": 157,
+       "end_line": 157,
+       "quote": "            if len(selectable_text) >= MIN_NATIVE_TEXT_CHARS:"
+      }
+     ],
+     "fix": "",
+     "impact": "medium",
+     "effort": "medium"
+    },
+    {
+     "claim": "Scanned or image-only pages are isolated and processed using OCRmyPDF and Tesseract OCR.",
+     "verdict": "verified",
+     "explanation": "The code isolates pages with fewer selectable characters and processes them using OCRmyPDF and Tesseract.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/pdf_extractor.py",
+       "start_line": 68,
+       "end_line": 68,
+       "quote": "def _run_selective_ocr("
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/pdf_extractor.py",
+       "start_line": 80,
+       "end_line": 80,
+       "quote": "            ocrmypdf.ocr("
+      }
+     ],
+     "fix": "",
+     "impact": "medium",
+     "effort": "medium"
+    },
+    {
+     "claim": "Extracted document pages are stored immutably in the database and never modified by AI.",
+     "verdict": "verified",
+     "explanation": "The ingestion pipeline explicitly leaves the original extracted document pages untouched while building AI artifacts.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+       "start_line": 574,
+       "end_line": 574,
+       "quote": "    Execute the full Phase 3 LangGraph AI pipeline on extracted immutable pages."
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+       "start_line": 576,
+       "end_line": 576,
+       "quote": "    Clears prior AI artifacts for idempotency while never touching document_pages."
+      }
+     ],
+     "fix": "",
+     "impact": "medium",
+     "effort": "medium"
+    },
+    {
+     "claim": "The ingestion pipeline uses LangGraph to dynamically generate topic folders from PDF headings and sections.",
+     "verdict": "verified",
+     "explanation": "A LangGraph ingestion workflow uses a detect_topics node to dynamically generate folders from the document content.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+       "start_line": 295,
+       "end_line": 295,
+       "quote": "def build_ingestion_graph("
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+       "start_line": 305,
+       "end_line": 305,
+       "quote": "    def detect_topics(state: IngestionState) -> IngestionState:"
+      }
+     ],
+     "fix": "",
+     "impact": "medium",
+     "effort": "medium"
+    },
+    {
+     "claim": "Document pages are split using RecursiveCharacterTextSplitter and embedded with Gemini embeddings.",
+     "verdict": "verified",
+     "explanation": "Text is split using RecursiveCharacterTextSplitter and embedded using GoogleGenerativeAIEmbeddings.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+       "start_line": 403,
+       "end_line": 403,
+       "quote": "        splitter = RecursiveCharacterTextSplitter("
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/rag_service.py",
+       "start_line": 278,
+       "end_line": 278,
+       "quote": "    resolved_embeddings = embeddings_client or GoogleGenerativeAIEmbeddings("
+      }
+     ],
+     "fix": "",
+     "impact": "medium",
+     "effort": "medium"
+    },
+    {
+     "claim": "The system generates and stores a topic-organized summary in document summaries.",
+     "verdict": "verified",
+     "explanation": "The pipeline generates a topic-organized summary and stores it in the document_summaries table.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+       "start_line": 545,
+       "end_line": 545,
+       "quote": "        insert_res = supabase.table(\"document_summaries\").insert(summary_row).execute()"
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/schemas/document.py",
+       "start_line": 100,
+       "end_line": 100,
+       "quote": "class DocumentSummaryResponse(BaseModel):"
+      }
+     ],
+     "fix": "",
+     "impact": "medium",
+     "effort": "medium"
+    },
+    {
+     "claim": "User questions are embedded in 768 dimensions and matched against document chunks filtered by user and document ID.",
+     "verdict": "verified",
+     "explanation": "The database RPC function matches 768-dimensional embeddings against document chunks filtered by user and document ID.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/supabase_schema.sql",
+       "start_line": 116,
+       "end_line": 116,
+       "quote": "CREATE OR REPLACE FUNCTION public.match_document_chunks("
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/supabase_schema.sql",
+       "start_line": 117,
+       "end_line": 117,
+       "quote": "  query_embedding VECTOR(768),"
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "RAG chat answers include clickable page citations and chat history is persisted in chat messages.",
+     "verdict": "verified",
+     "explanation": "The chat router handles citations and stores chat messages in the database.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/schemas/chat.py",
+       "start_line": 21,
+       "end_line": 21,
+       "quote": "class ChatCitation(BaseModel):"
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/api/routes/chat.py",
+       "start_line": 66,
+       "end_line": 66,
+       "quote": "        supabase.table(\"chat_messages\")"
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The database uses Supabase PostgreSQL with the pgvector extension and Row-Level Security enabled.",
+     "verdict": "verified",
+     "explanation": "The schema creates the vector extension and enables Row-Level Security on the tables.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/supabase_schema.sql",
+       "start_line": 6,
+       "end_line": 6,
+       "quote": "CREATE EXTENSION IF NOT EXISTS vector;"
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/supabase_schema.sql",
+       "start_line": 155,
+       "end_line": 155,
+       "quote": "ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;"
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The application uses React on the frontend.",
+     "verdict": "verified",
+     "explanation": "The frontend package config and entry point verify that React is used.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/frontend/package.json",
+       "start_line": 17,
+       "end_line": 17,
+       "quote": "\"react\": \"^19.3.1\","
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/frontend/src/main.tsx",
+       "start_line": 9,
+       "end_line": 9,
+       "quote": "createRoot(document.getElementById('root')!).render("
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The application uses FastAPI on the backend.",
+     "verdict": "verified",
+     "explanation": "The backend application initializes FastAPI in main.py.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/main.py",
+       "start_line": 3,
+       "end_line": 3,
+       "quote": "from fastapi import FastAPI"
+      },
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/app/main.py",
+       "start_line": 27,
+       "end_line": 27,
+       "quote": "    app = FastAPI("
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The application uses TypeScript.",
+     "verdict": "verified",
+     "explanation": "TypeScript is included in the frontend dependencies and configured via tsconfig files.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/frontend/package.json",
+       "start_line": 28,
+       "end_line": 28,
+       "quote": "\"typescript\": \"^5.8.3\","
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The application uses Tailwind CSS for styling.",
+     "verdict": "verified",
+     "explanation": "The codebase imports Tailwind directives in index.css and sets up Tailwind configuration.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/frontend/src/index.css",
+       "start_line": 1,
+       "end_line": 3,
+       "quote": "@tailwind base;\n@tailwind components;\n@tailwind utilities;"
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The application uses Python.",
+     "verdict": "verified",
+     "explanation": "The backend Dockerfile and Python files confirm the application uses Python.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/backend/Dockerfile",
+       "start_line": 1,
+       "end_line": 1,
+       "quote": "FROM python:3.11-slim"
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    },
+    {
+     "claim": "The application uses PostHog for analytics.",
+     "verdict": "verified",
+     "explanation": "The frontend includes PostHog initialization and tracking functions using the posthog-js library.",
+     "evidence": [
+      {
+       "path": "AI-PDF-Reader-HEAD/frontend/src/lib/posthog.ts",
+       "start_line": 1,
+       "end_line": 1,
+       "quote": "import posthog from 'posthog-js';"
+      }
+     ],
+     "fix": "",
+     "impact": "low",
+     "effort": "low"
+    }
+   ],
+   "top_fixes": [],
+   "rejected_citations": 1
+  }
+ },
+ "files": [
+  {
+   "path": "AI-PDF-Reader-HEAD/README.md",
+   "language": "markdown",
+   "content": "# AI PDF Reader\n\nLive demo: https://ai-pdf-reader-amber.vercel.app (choose Sign in, then Try without an account)\n\nFull-stack PDF scanning, dynamic topic organization, and RAG-powered reading application.\n\n- **Frontend (`frontend/`):** React, Vite, TypeScript, Tailwind CSS, React Router, Axios, PDF.js (`pdfjs-dist`), PostHog (`posthog-js`), Supabase Auth.\n- **Backend (`backend/`):** Python 3.11, FastAPI, Uvicorn, PyMuPDF (`pymupdf`), OCRmyPDF + Tesseract OCR, Gemini API (`google-genai`), LangChain, LangGraph.\n- **Database & Storage:** Supabase PostgreSQL + `pgvector` (`VECTOR(768)`), private Storage bucket (`pdf-documents`), Row-Level Security (RLS), JWT verification.\n\n---\n\n## Architecture Highlights\n\n1. **Page-Level Hybrid Extraction (`backend/app/services/pdf_extractor.py`):**\n   - Native PDF pages (`>= 30` selectable characters) are extracted directly with PyMuPDF (`get_text(\"blocks\", sort=True)`).\n   - Scanned/image-only pages are isolated into a sub-PDF and OCR'd via OCRmyPDF + Tesseract (`force_ocr=True, deskew=True, optimize=0`), then merged back in exact `1..N` page order.\n   - Extracted pages stored in `document_pages` are immutable and never modified by AI.\n2. **Stateful LangGraph Ingestion (`backend/app/services/ai_pipeline.py`):**\n   - **Detect Topics:** Dynamically generates content-specific `topic_folders` from actual PDF headings/sections (never hardcoded).\n   - **Chunk & Embed:** Splits pages with `RecursiveCharacterTextSplitter` and embeds via Gemini Embeddings (`output_dimensionality=768`) into `document_chunks`.\n   - **Summarize:** Generates a separate topic-organized summary in `document_summaries`.\n3. **Grounded RAG Chat (`backend/app/services/rag_service.py`):**\n   - Embeds user questions in `768` dimensions, calls `match_document_chunks` filtered strictly by `document_id` and verified JWT `user_id`, generates grounded answers with clickable `[Page X]` citations, and persists history in `chat_messages`.\n\n---\n\n## 1. Supabase Setup\n\n1. Create a Supabase project and open the **SQL Editor**.\n2. Execute the idempotent schema migration file:\n   ```text\n   backend/supabase_schema.sql\n   ```\n   This enables `vector`, creates all 6 tables (`documents`, `document_pages`, `topic_folders`, `document_chunks`, `document_summaries`, `chat_messages`), creates the HNSW cosine index and `match_document_chunks` RPC, enables RLS (`auth.uid() = user_id`), and creates the private `pdf-documents` Storage bucket with folder-scoped RLS policies.\n3. In **Authentication → Settings**, verify your **JWT Secret** (`SUPABASE_JWT_SECRET`) and Project URL/Keys.\n\n---\n\n## 2. Environment Variables\n\n### Backend (`backend/.env`)\nCopy `backend/.env.example` to `backend/.env`:\n\n```env\nGEMINI_API_KEY=your_gemini_api_key\nGEMINI_GENERATION_MODEL=gemini-3.5-flash-lite\nGEMINI_EMBEDDING_MODEL=gemini-embedding-001\nSUPABASE_URL=https://your-project-ref.supabase.co\nSUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key\nSUPABASE_JWT_SECRET=your_supabase_jwt_secret\nALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173\n```\n\n### Frontend (`frontend/.env`)\nCopy `frontend/.env.example` to `frontend/.env`:\n\n```env\nVITE_API_BASE_URL=http://localhost:8000\nVITE_SUPABASE_URL=https://your-project-ref.supabase.co\nVITE_SUPABASE_ANON_KEY=your_supabase_anon_key\nVITE_POSTHOG_KEY=\nVITE_POSTHOG_HOST=https://us.i.posthog.com\n```\n\n> PostHog initialization is a safe no-op when `VITE_POSTHOG_KEY` is omitted.\n\n---\n\n## 3. Local Development\n\n### Backend\nSystem prerequisites for scanned-PDF OCR locally: `tesseract-ocr`, `ghostscript`, `qpdf`, and `poppler-utils` (automatically bundled in `backend/Dockerfile` for production).\n\n```bash\ncd backend\npython -m venv .venv\n# Windows: .venv\\Scripts\\activate  |  macOS/Linux: source .venv/bin/activate\npip install -r requirements-dev.txt\nuvicorn app.main:app --reload --port 8000\n```\n\n### Frontend\n```bash\ncd frontend\nnpm install\nnpm run dev\n```\n\n---\n\n## 4. Running Tests & Builds\n\n### Backend (`pytest`)\n```bash\ncd backend\npytest -v\n```\n\n### Frontend (Type-check & Production Build)\n```bash\ncd frontend\nnpx tsc -b --noEmit\nnpm run build\n```\n\n---\n\n## 5. Deployment (GitHub → Netlify & Render)\n\n### Backend on Render (Docker)\n1. Push this monorepo to GitHub.\n2. Create a new **Blueprint** or **Web Service** on Render pointing to the repo (`render.yaml` configures `rootDir: backend`, `dockerfilePath: ./Dockerfile`, and `healthCheckPath: /api/health`).\n3. Set the secret environment variables in Render (`GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, and `ALLOWED_ORIGINS` set to your Netlify domain).\n\n### Frontend on Netlify\n1. Connect the GitHub repository in Netlify (`netlify.toml` sets `base = \"frontend\"`, `command = \"npm run build\"`, `publish = \"dist\"`, and `frontend/public/_redirects` configures SPA routing `/* /index.html 200`).\n2. Add Netlify environment variables (`VITE_API_BASE_URL` pointing to your Render backend URL, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optional `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST`).\n3. Deploy and verify `/`, `/login`, `/dashboard`, and `/documents/:id`.\n",
+   "line_count": 119,
+   "size_bytes": 5116,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/Dockerfile",
+   "language": "docker",
+   "content": "FROM python:3.11-slim\n\nENV PYTHONDONTWRITEBYTECODE=1 \\\n    PYTHONUNBUFFERED=1 \\\n    PIP_NO_CACHE_DIR=1\n\nWORKDIR /app\n\n# Install system OCR and PDF processing dependencies before Python packages\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    tesseract-ocr \\\n    tesseract-ocr-eng \\\n    ocrmypdf \\\n    ghostscript \\\n    qpdf \\\n    poppler-utils \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY requirements.txt .\nRUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt\n\nCOPY ./app ./app\n\nEXPOSE 8000\n\nCMD [\"sh\", \"-c\", \"uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}\"]\n",
+   "line_count": 26,
+   "size_bytes": 618,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/api/routes/chat.py",
+   "language": "python",
+   "content": "from uuid import UUID\nfrom fastapi import APIRouter, Depends, HTTPException, status\nfrom supabase import Client\n\nfrom app.api.deps import get_owned_document_or_404\nfrom app.api.routes.guest import limit_questions\nfrom app.core.security import get_current_user\nfrom app.core.supabase_client import get_supabase_client\nfrom app.schemas.chat import ChatMessageResponse, ChatRequest, ChatResponse\nfrom app.services.rag_service import RagServiceError, run_rag_chat\n\nrouter = APIRouter(prefix=\"/documents\", tags=[\"chat\"])\n\n\n@router.post(\n    \"/{document_id}/chat\",\n    response_model=ChatResponse,\n    summary=\"Ask a grounded RAG question over an uploaded PDF\",\n    dependencies=[Depends(limit_questions)],\n)\ndef ask_document_question(\n    document_id: UUID,\n    payload: ChatRequest,\n    user_id: UUID = Depends(get_current_user),\n    supabase: Client = Depends(get_supabase_client),\n) -> ChatResponse:\n    \"\"\"Validate ownership and readiness, execute LangGraph RAG, and persist messages.\"\"\"\n    doc = get_owned_document_or_404(supabase, document_id, user_id)\n    if doc.get(\"status\") != \"ready\":\n        raise HTTPException(\n            status_code=status.HTTP_409_CONFLICT,\n            detail=f\"Document is currently '{doc.get('status')}' and is not ready for Q&A yet.\",\n        )\n\n    try:\n        result = run_rag_chat(\n            document_id=str(document_id),\n            user_id=str(user_id),\n            document_title=str(doc.get(\"title\") or \"Untitled Document\"),\n            question=payload.question,\n            supabase_client=supabase,\n        )\n    except RagServiceError as exc:\n        raise HTTPException(\n            status_code=status.HTTP_502_BAD_GATEWAY,\n            detail=str(exc),\n        ) from exc\n\n    return ChatResponse.model_validate(result)\n\n\n@router.get(\n    \"/{document_id}/chat\",\n    response_model=list[ChatMessageResponse],\n    summary=\"Get chronological RAG chat history for a document\",\n)\ndef get_document_chat_history(\n    document_id: UUID,\n    user_id: UUID = Depends(get_current_user),\n    supabase: Client = Depends(get_supabase_client),\n) -> list[ChatMessageResponse]:\n    \"\"\"Return chronological chat_messages for an owned document.\"\"\"\n    get_owned_document_or_404(supabase, document_id, user_id)\n\n    res = (\n        supabase.table(\"chat_messages\")\n        .select(\"*\")\n        .eq(\"document_id\", str(document_id))\n        .eq(\"user_id\", str(user_id))\n        .order(\"created_at\", desc=False)\n        .execute()\n    )\n    return [ChatMessageResponse.model_validate(row) for row in (res.data or [])]\n",
+   "line_count": 73,
+   "size_bytes": 2542,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/main.py",
+   "language": "python",
+   "content": "from contextlib import asynccontextmanager\nimport logging\nfrom fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\nfrom app.api.routes.chat import router as chat_router\nfrom app.api.routes.documents import router as documents_router\nfrom app.api.routes.guest import router as guest_router\nfrom app.api.routes.health import router as health_router\nfrom app.core.config import get_settings\nfrom app.services.document_processor import recover_interrupted_jobs\n\nlogger = logging.getLogger(__name__)\n\n\n@asynccontextmanager\nasync def lifespan(_app: FastAPI):\n    \"\"\"Manage FastAPI application startup recovery and clean shutdown.\"\"\"\n    await recover_interrupted_jobs()\n    yield\n    logger.info(\"AI PDF Reader API shutting down cleanly.\")\n\n\ndef create_app() -> FastAPI:\n    \"\"\"Create and configure the FastAPI application instance.\"\"\"\n    settings = get_settings()\n    app = FastAPI(\n        title=settings.APP_NAME,\n        version=\"0.2.0\",\n        lifespan=lifespan,\n    )\n\n    app.add_middleware(\n        CORSMiddleware,\n        allow_origins=settings.allowed_origins_list,\n        allow_credentials=True,\n        allow_methods=[\"*\"],\n        allow_headers=[\"*\"],\n    )\n\n    app.include_router(health_router, prefix=\"/api\", tags=[\"health\"])\n    app.include_router(guest_router, prefix=\"/api\")\n    app.include_router(documents_router, prefix=\"/api\")\n    app.include_router(chat_router, prefix=\"/api\")\n    return app\n\n\napp = create_app()\n",
+   "line_count": 48,
+   "size_bytes": 1457,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/schemas/chat.py",
+   "language": "python",
+   "content": "from datetime import datetime\nfrom typing import Literal\nfrom uuid import UUID\nfrom pydantic import BaseModel, Field, field_validator\n\n\nclass ChatRequest(BaseModel):\n    \"\"\"User question payload for document RAG chat.\"\"\"\n\n    question: str = Field(..., min_length=1, max_length=4000)\n\n    @field_validator(\"question\")\n    @classmethod\n    def validate_non_empty_question(cls, value: str) -> str:\n        cleaned = value.strip()\n        if not cleaned:\n            raise ValueError(\"Question must not be empty.\")\n        return cleaned\n\n\nclass ChatCitation(BaseModel):\n    \"\"\"Grounded source reference linking an answer back to a PDF page.\"\"\"\n\n    page_number: int = Field(ge=1)\n    snippet: str\n    topic_name: str | None = None\n\n\nclass ChatResponse(BaseModel):\n    \"\"\"RAG assistant answer with grounded page citations.\"\"\"\n\n    answer: str\n    citations: list[ChatCitation] = Field(default_factory=list)\n    user_message_id: UUID | None = None\n    assistant_message_id: UUID | None = None\n\n\nclass ChatMessageResponse(BaseModel):\n    \"\"\"Persisted user or assistant chat message for a document.\"\"\"\n\n    id: UUID\n    document_id: UUID\n    role: Literal[\"user\", \"assistant\"]\n    content: str\n    citations: list[ChatCitation] = Field(default_factory=list)\n    created_at: datetime\n",
+   "line_count": 46,
+   "size_bytes": 1277,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/schemas/document.py",
+   "language": "python",
+   "content": "from datetime import datetime\nfrom typing import Any, Literal\nfrom uuid import UUID\nfrom pydantic import BaseModel, Field\n\nDocumentStatus = Literal[\"queued\", \"extracting\", \"indexing\", \"ready\", \"failed\"]\nExtractionMethod = Literal[\"pymupdf\", \"ocrmypdf_tesseract\"]\n\n\nclass DocumentResponse(BaseModel):\n    \"\"\"Metadata and lifecycle status for a user-owned PDF document.\"\"\"\n\n    id: UUID\n    user_id: UUID\n    title: str\n    storage_path: str\n    page_count: int = 0\n    status: DocumentStatus\n    processing_stage: str | None = None\n    retry_count: int = 0\n    error_message: str | None = None\n    created_at: datetime\n    updated_at: datetime\n\n\nclass DocumentDetailResponse(DocumentResponse):\n    \"\"\"Document metadata bundled with a short-lived signed Storage URL for PDF.js.\"\"\"\n\n    signed_url: str | None = None\n\n\nclass DocumentUploadResponse(BaseModel):\n    \"\"\"Immediate 202 Accepted response returned when a PDF upload is queued.\"\"\"\n\n    id: UUID\n    title: str\n    status: DocumentStatus\n    processing_stage: str | None = None\n    page_count: int = 0\n    message: str\n\n\nclass DocumentPageResponse(BaseModel):\n    \"\"\"Immutable original extracted content for a single PDF page.\"\"\"\n\n    id: UUID | None = None\n    document_id: UUID\n    page_number: int = Field(ge=1)\n    extraction_method: ExtractionMethod\n    raw_text: str\n    structured_blocks: list[dict[str, Any]] | None = None\n\n\nclass DocumentOriginalResponse(BaseModel):\n    \"\"\"Ordered 1..N original extracted pages for a document.\"\"\"\n\n    document_id: UUID\n    title: str\n    page_count: int\n    pages: list[DocumentPageResponse]\n\n\nclass DocumentRetryResponse(BaseModel):\n    \"\"\"Response returned when a document is re-queued for processing.\"\"\"\n\n    id: UUID\n    status: DocumentStatus\n    retry_count: int\n    processing_stage: str | None = None\n    message: str\n\n\nclass DocumentDeleteResponse(BaseModel):\n    \"\"\"Confirmation returned after deleting a document and its Storage object.\"\"\"\n\n    deleted: bool\n    id: UUID\n\n\nclass TopicFolderResponse(BaseModel):\n    \"\"\"Dynamically detected document topic folder ordered sequentially.\"\"\"\n\n    id: UUID\n    document_id: UUID\n    name: str\n    description: str | None = None\n    page_numbers: list[int] = Field(default_factory=list)\n    content_excerpt: str\n    sort_order: int = 0\n\n\nclass TopicSummaryItem(BaseModel):\n    \"\"\"Per-topic summary entry aligned with a detected topic folder.\"\"\"\n\n    topic_name: str\n    summary: str\n    page_numbers: list[int] = Field(default_factory=list)\n\n\nclass DocumentSummaryResponse(BaseModel):\n    \"\"\"Separate topic-organized AI summary stored in document_summaries.\"\"\"\n\n    id: UUID\n    document_id: UUID\n    overview: str\n    topic_summaries: list[TopicSummaryItem] = Field(default_factory=list)\n    created_at: datetime\n",
+   "line_count": 107,
+   "size_bytes": 2767,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/services/ai_pipeline.py",
+   "language": "python",
+   "content": "from datetime import datetime, timezone\nimport logging\nimport random\nimport re\nimport time\nfrom typing import Any, Callable, TypedDict, TypeVar\nfrom google import genai\nfrom google.genai import errors as genai_errors\nfrom google.genai import types as genai_types\nimport httpx\nfrom langchain_google_genai import GoogleGenerativeAIEmbeddings\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\nfrom langgraph.graph import END, START, StateGraph\nfrom pydantic import BaseModel, Field\nfrom supabase import Client\n\nfrom app.core.config import get_settings\n\nlogger = logging.getLogger(__name__)\n\nEMBEDDING_DIMENSION = 768\nMAX_RETRIES = 3\nBASE_RETRY_DELAY_SECONDS = 1.0\nCHUNK_SIZE = 1000\nCHUNK_OVERLAP = 180\nCHUNK_INSERT_BATCH_SIZE = 100\n\nTModel = TypeVar(\"TModel\", bound=BaseModel)\nTReturn = TypeVar(\"TReturn\")\n\n\nclass AIProcessingError(Exception):\n    \"\"\"Raised when AI topic detection, embedding indexing, or summarization fails.\"\"\"\n\n\nclass DetectedTopicSchema(BaseModel):\n    \"\"\"Structured topic folder detected dynamically from PDF content.\"\"\"\n\n    name: str = Field(\n        min_length=1,\n        description=\"Concise topic folder name derived directly from the PDF's actual headings and content.\",\n    )\n    description: str = Field(\n        min_length=1,\n        description=\"Brief 1-2 sentence description of what this section/topic covers.\",\n    )\n    page_numbers: list[int] = Field(\n        min_length=1,\n        description=\"Sorted 1-indexed page numbers where this topic appears.\",\n    )\n    content_excerpt: str = Field(\n        min_length=1,\n        description=\"Verbatim key excerpt or structured section headings/references from those pages.\",\n    )\n\n\nclass TopicDetectionResponseSchema(BaseModel):\n    \"\"\"Structured Gemini output schema for dynamic topic folder generation.\"\"\"\n\n    topics: list[DetectedTopicSchema] = Field(min_length=1, max_length=12)\n\n\nclass TopicSummaryItemSchema(BaseModel):\n    \"\"\"Structured per-topic summary entry aligned with detected topic_folders.\"\"\"\n\n    topic_name: str = Field(min_length=1)\n    summary: str = Field(min_length=1)\n    page_numbers: list[int] = Field(default_factory=list)\n\n\nclass DocumentSummaryResponseSchema(BaseModel):\n    \"\"\"Structured Gemini output schema for separate topic-organized document summary.\"\"\"\n\n    overview: str = Field(min_length=1)\n    topic_summaries: list[TopicSummaryItemSchema] = Field(min_length=1)\n\n\nclass IngestionState(TypedDict, total=False):\n    \"\"\"LangGraph state passed across topic detection, embedding, and summary nodes.\"\"\"\n\n    document_id: str\n    user_id: str\n    title: str\n    pages: list[dict[str, Any]]\n    topics: list[dict[str, Any]]\n    chunk_count: int\n    summary: dict[str, Any]\n\n\ndef _iter_exception_chain(exc: BaseException) -> list[BaseException]:\n    seen: set[int] = set()\n    chain: list[BaseException] = []\n    cur: BaseException | None = exc\n    while cur is not None and id(cur) not in seen:\n        seen.add(id(cur))\n        chain.append(cur)\n        cur = cur.__cause__ or cur.__context__\n    return chain\n\n\ndef is_transient_error(exc: BaseException) -> bool:\n    \"\"\"Return True for rate-limit (429), transient 5xx, or network/timeout errors.\"\"\"\n    transient_codes = {408, 429, 500, 502, 503, 504}\n    transient_markers = (\n        \"429\",\n        \"500\",\n        \"502\",\n        \"503\",\n        \"504\",\n        \"resource_exhausted\",\n        \"unavailable\",\n        \"rate limit\",\n        \"too many requests\",\n        \"timed out\",\n        \"timeout\",\n        \"temporarily unavailable\",\n        \"connection reset\",\n    )\n\n    for item in _iter_exception_chain(exc):\n        if isinstance(item, genai_errors.APIError):\n            code = getattr(item, \"code\", None)\n            if isinstance(code, int) and (code in transient_codes or 500 <= code < 600):\n                return True\n        if isinstance(\n            item,\n            (\n                TimeoutError,\n                ConnectionError,\n                httpx.TransportError,\n                httpx.TimeoutException,\n            ),\n        ):\n            return True\n        msg_lower = str(item).lower()\n        if any(marker in msg_lower for marker in transient_markers):\n            return True\n\n    return False\n\n\ndef call_with_retry(\n    operation_name: str,\n    fn: Callable[[], TReturn],\n    *,\n    max_retries: int = MAX_RETRIES,\n    base_delay: float = BASE_RETRY_DELAY_SECONDS,\n    sleep_fn: Callable[[float], None] = time.sleep,\n) -> TReturn:\n    \"\"\"Execute a Gemini API call with bounded exponential backoff on transient failures.\"\"\"\n    last_exc: BaseException | None = None\n    for attempt in range(max_retries + 1):\n        try:\n            return fn()\n        except Exception as exc:  # noqa: BLE001\n            last_exc = exc\n            if not is_transient_error(exc) or attempt >= max_retries:\n                raise AIProcessingError(\n                    f\"{operation_name} failed after {attempt + 1} attempt(s): {exc}\"\n                ) from exc\n            jitter = random.uniform(0.0, 0.25 * base_delay)\n            delay = base_delay * (2**attempt) + jitter\n            logger.warning(\n                \"%s transient error (attempt %d/%d), retrying in %.2fs: %s\",\n                operation_name,\n                attempt + 1,\n                max_retries + 1,\n                delay,\n                exc,\n            )\n            sleep_fn(delay)\n\n    raise AIProcessingError(f\"{operation_name} failed: {last_exc}\")\n\n\ndef clear_ai_artifacts(\n    supabase: Client,\n    document_id: str,\n    user_id: str,\n) -> None:\n    \"\"\"Idempotently clear derived AI tables without altering immutable document_pages.\"\"\"\n    for table_name in (\"document_chunks\", \"topic_folders\", \"document_summaries\"):\n        (\n            supabase.table(table_name)\n            .delete()\n            .eq(\"document_id\", document_id)\n            .eq(\"user_id\", user_id)\n            .execute()\n        )\n\n\ndef _update_indexing_stage(\n    supabase: Client,\n    document_id: str,\n    user_id: str,\n    processing_stage: str,\n) -> None:\n    (\n        supabase.table(\"documents\")\n        .update(\n            {\n                \"status\": \"indexing\",\n                \"processing_stage\": processing_stage,\n                \"error_message\": None,\n                \"updated_at\": datetime.now(timezone.utc).isoformat(),\n            }\n        )\n        .eq(\"id\", document_id)\n        .eq(\"user_id\", user_id)\n        .execute()\n    )\n\n\ndef _format_annotated_pages(pages: list[dict[str, Any]]) -> str:\n    \"\"\"Format immutable extracted pages with explicit [Page X] markers.\"\"\"\n    sections: list[str] = []\n    for page in pages:\n        page_num = int(page[\"page_number\"])\n        raw_text = str(page.get(\"raw_text\") or \"\").strip()\n        if raw_text:\n            sections.append(f\"[Page {page_num}]\\n{raw_text}\")\n        else:\n            sections.append(f\"[Page {page_num}]\\n(No selectable or OCR text on this page)\")\n    return \"\\n\\n\".join(sections)\n\n\ndef parse_structured_response(\n    response: Any,\n    schema_cls: type[TModel],\n) -> TModel:\n    parsed = getattr(response, \"parsed\", None)\n    if isinstance(parsed, schema_cls):\n        return parsed\n    if isinstance(parsed, BaseModel):\n        return schema_cls.model_validate(parsed.model_dump())\n    if isinstance(parsed, dict):\n        return schema_cls.model_validate(parsed)\n\n    raw_text = getattr(response, \"text\", None)\n    if isinstance(raw_text, str) and raw_text.strip():\n        return schema_cls.model_validate_json(raw_text)\n\n    raise AIProcessingError(\n        f\"Gemini returned an empty or unparseable response for {schema_cls.__name__}.\"\n    )\n\n\ndef _sanitize_page_numbers(page_numbers: list[int], valid_pages: set[int]) -> list[int]:\n    cleaned = sorted({int(p) for p in page_numbers if int(p) in valid_pages})\n    if cleaned:\n        return cleaned\n    return [min(valid_pages)] if valid_pages else [1]\n\n\ndef _tokenize(text: str) -> set[str]:\n    return {tok for tok in re.findall(r\"[a-z0-9]{3,}\", text.lower())}\n\n\ndef _match_chunk_topic(\n    page_number: int,\n    chunk_text: str,\n    topics: list[dict[str, Any]],\n) -> tuple[str | None, str | None]:\n    if not topics:\n        return None, None\n\n    on_page = [t for t in topics if page_number in (t.get(\"page_numbers\") or [])]\n    if len(on_page) == 1:\n        return on_page[0].get(\"id\"), on_page[0].get(\"name\")\n\n    if len(on_page) > 1:\n        chunk_tokens = _tokenize(chunk_text)\n        best_topic = max(\n            on_page,\n            key=lambda t: len(\n                chunk_tokens\n                & _tokenize(\n                    f\"{t.get('name', '')} {t.get('description', '')} {t.get('content_excerpt', '')}\"\n                )\n            ),\n        )\n        return best_topic.get(\"id\"), best_topic.get(\"name\")\n\n    # Fallback: closest topic by page distance\n    nearest_topic = min(\n        topics,\n        key=lambda t: min(\n            (abs(int(p) - page_number) for p in (t.get(\"page_numbers\") or [page_number])),\n            default=10**6,\n        ),\n    )\n    return nearest_topic.get(\"id\"), nearest_topic.get(\"name\")\n\n\ndef build_ingestion_graph(\n    *,\n    supabase: Client,\n    genai_client: Any,\n    embeddings_client: Any,\n    generation_model: str,\n    sleep_fn: Callable[[float], None] = time.sleep,\n):\n    \"\"\"Build and compile the stateful LangGraph ingestion workflow.\"\"\"\n\n    def detect_topics(state: IngestionState) -> IngestionState:\n        document_id = state[\"document_id\"]\n        user_id = state[\"user_id\"]\n        title = state[\"title\"]\n        pages = state[\"pages\"]\n\n        _update_indexing_stage(\n            supabase,\n            document_id,\n            user_id,\n            \"Detecting dynamic document topics\",\n        )\n\n        valid_pages = {int(p[\"page_number\"]) for p in pages}\n        annotated_text = _format_annotated_pages(pages)\n\n        prompt = (\n            \"Analyze the extracted PDF pages below and organize the document into dynamic, \"\n            \"content-specific topic folders.\\n\\n\"\n            \"STRICT RULES:\\n\"\n            \"1. Derive topic folder names strictly from the document's actual headings, sections, \"\n            \"subjects, and structure.\\n\"\n            \"2. NEVER invent or fall back to generic/hardcoded resume/template folders such as \"\n            \"'Profile', 'Education', 'Aim', 'General', or 'Miscellaneous' unless those exact \"\n            \"section headings genuinely appear in the provided PDF text.\\n\"\n            \"3. Each topic must include valid 1-indexed page_numbers where it appears and a \"\n            \"verbatim or structured content_excerpt referencing those pages.\\n\"\n            \"4. Keep topics mutually coherent and ordered sequentially as they appear across the PDF.\\n\\n\"\n            f\"Document Title: {title}\\n\"\n            f\"Total Pages: {len(pages)}\\n\\n\"\n            f\"{annotated_text}\"\n        )\n\n        def _invoke_topics() -> TopicDetectionResponseSchema:\n            response = genai_client.models.generate_content(\n                model=generation_model,\n                contents=prompt,\n                config=genai_types.GenerateContentConfig(\n                    temperature=0.1,\n                    response_mime_type=\"application/json\",\n                    response_schema=TopicDetectionResponseSchema,\n                ),\n            )\n            return parse_structured_response(response, TopicDetectionResponseSchema)\n\n        parsed_topics = call_with_retry(\n            \"Topic detection\",\n            _invoke_topics,\n            sleep_fn=sleep_fn,\n        )\n\n        topic_rows: list[dict[str, Any]] = []\n        for idx, item in enumerate(parsed_topics.topics):\n            page_nums = _sanitize_page_numbers(item.page_numbers, valid_pages)\n            topic_rows.append(\n                {\n                    \"document_id\": document_id,\n                    \"user_id\": user_id,\n                    \"name\": item.name.strip(),\n                    \"description\": item.description.strip(),\n                    \"page_numbers\": page_nums,\n                    \"content_excerpt\": item.content_excerpt.strip(),\n                    \"sort_order\": idx,\n                }\n            )\n\n        if not topic_rows:\n            raise AIProcessingError(\"Topic detection returned zero topic folders.\")\n\n        insert_res = supabase.table(\"topic_folders\").insert(topic_rows).execute()\n        inserted_topics = list(insert_res.data or [])\n        if not inserted_topics:\n            # Fallback read if client insert omits returning rows\n            fetch_res = (\n                supabase.table(\"topic_folders\")\n                .select(\"*\")\n                .eq(\"document_id\", document_id)\n                .eq(\"user_id\", user_id)\n                .order(\"sort_order\", desc=False)\n                .execute()\n            )\n            inserted_topics = list(fetch_res.data or [])\n\n        return {\"topics\": inserted_topics}\n\n    def chunk_and_embed(state: IngestionState) -> IngestionState:\n        document_id = state[\"document_id\"]\n        user_id = state[\"user_id\"]\n        pages = state[\"pages\"]\n        topics = state.get(\"topics\") or []\n\n        _update_indexing_stage(\n            supabase,\n            document_id,\n            user_id,\n            \"Chunking pages & generating 768-d embeddings\",\n        )\n\n        splitter = RecursiveCharacterTextSplitter(\n            chunk_size=CHUNK_SIZE,\n            chunk_overlap=CHUNK_OVERLAP,\n            separators=[\"\\n\\n\", \"\\n\", \". \", \" \", \"\"],\n        )\n\n        chunk_records: list[dict[str, Any]] = []\n        chunk_texts: list[str] = []\n        chunk_index = 0\n\n        for page in pages:\n            page_number = int(page[\"page_number\"])\n            raw_text = str(page.get(\"raw_text\") or \"\").strip()\n            if not raw_text:\n                continue\n\n            pieces = [p.strip() for p in splitter.split_text(raw_text) if p.strip()]\n            for piece in pieces:\n                topic_id, topic_name = _match_chunk_topic(page_number, piece, topics)\n                chunk_records.append(\n                    {\n                        \"document_id\": document_id,\n                        \"user_id\": user_id,\n                        \"topic_id\": topic_id,\n                        \"page_number\": page_number,\n                        \"chunk_index\": chunk_index,\n                        \"content\": piece,\n                        \"metadata\": {\n                            \"document_id\": document_id,\n                            \"user_id\": user_id,\n                            \"page_number\": page_number,\n                            \"chunk_index\": chunk_index,\n                            \"topic_id\": topic_id,\n                            \"topic_name\": topic_name,\n                            \"extraction_method\": page.get(\"extraction_method\", \"pymupdf\"),\n                        },\n                    }\n                )\n                chunk_texts.append(piece)\n                chunk_index += 1\n\n        if not chunk_texts:\n            return {\"chunk_count\": 0}\n\n        def _embed_chunks() -> list[list[float]]:\n            return embeddings_client.embed_documents(\n                chunk_texts,\n                output_dimensionality=EMBEDDING_DIMENSION,\n            )\n\n        vectors = call_with_retry(\n            \"Embedding generation\",\n            _embed_chunks,\n            sleep_fn=sleep_fn,\n        )\n\n        if len(vectors) != len(chunk_records):\n            raise AIProcessingError(\n                f\"Embedding count mismatch: expected {len(chunk_records)}, got {len(vectors)}.\"\n            )\n\n        rows_to_insert: list[dict[str, Any]] = []\n        for record, vec in zip(chunk_records, vectors, strict=True):\n            vec_list = [float(x) for x in vec]\n            if len(vec_list) != EMBEDDING_DIMENSION:\n                raise AIProcessingError(\n                    f\"Invalid embedding dimensionality for chunk {record['chunk_index']}: \"\n                    f\"expected {EMBEDDING_DIMENSION}, got {len(vec_list)}.\"\n                )\n            rows_to_insert.append({**record, \"embedding\": vec_list})\n\n        for start in range(0, len(rows_to_insert), CHUNK_INSERT_BATCH_SIZE):\n            batch = rows_to_insert[start : start + CHUNK_INSERT_BATCH_SIZE]\n            supabase.table(\"document_chunks\").insert(batch).execute()\n\n        return {\"chunk_count\": len(rows_to_insert)}\n\n    def generate_summary(state: IngestionState) -> IngestionState:\n        document_id = state[\"document_id\"]\n        user_id = state[\"user_id\"]\n        title = state[\"title\"]\n        pages = state[\"pages\"]\n        topics = state.get(\"topics\") or []\n\n        _update_indexing_stage(\n            supabase,\n            document_id,\n            user_id,\n            \"Generating topic-organized AI summary\",\n        )\n\n        valid_pages = {int(p[\"page_number\"]) for p in pages}\n        annotated_text = _format_annotated_pages(pages)\n        topics_outline = \"\\n\".join(\n            f\"- {t['name']} (Pages: {t.get('page_numbers', [])}): {t.get('description', '')}\"\n            for t in topics\n        )\n\n        prompt = (\n            \"Generate a separate, factual, topic-organized AI summary of the PDF document below.\\n\\n\"\n            \"STRICT RULES:\\n\"\n            \"1. Provide a concise executive overview capturing the document's scope and key conclusion.\\n\"\n            \"2. Align topic_summaries with the detected topic folders listed below, citing exact page_numbers.\\n\"\n            \"3. Base every statement strictly on the extracted page text.\\n\\n\"\n            f\"Document Title: {title}\\n\"\n            f\"Detected Topic Folders:\\n{topics_outline}\\n\\n\"\n            f\"Extracted Pages:\\n{annotated_text}\"\n        )\n\n        def _invoke_summary() -> DocumentSummaryResponseSchema:\n            response = genai_client.models.generate_content(\n                model=generation_model,\n                contents=prompt,\n                config=genai_types.GenerateContentConfig(\n                    temperature=0.2,\n                    response_mime_type=\"application/json\",\n                    response_schema=DocumentSummaryResponseSchema,\n                ),\n            )\n            return parse_structured_response(response, DocumentSummaryResponseSchema)\n\n        parsed_summary = call_with_retry(\n            \"Summary generation\",\n            _invoke_summary,\n            sleep_fn=sleep_fn,\n        )\n\n        topic_summaries_payload = [\n            {\n                \"topic_name\": item.topic_name.strip(),\n                \"summary\": item.summary.strip(),\n                \"page_numbers\": _sanitize_page_numbers(item.page_numbers, valid_pages),\n            }\n            for item in parsed_summary.topic_summaries\n        ]\n\n        summary_row = {\n            \"document_id\": document_id,\n            \"user_id\": user_id,\n            \"overview\": parsed_summary.overview.strip(),\n            \"topic_summaries\": topic_summaries_payload,\n        }\n        insert_res = supabase.table(\"document_summaries\").insert(summary_row).execute()\n        stored_summary = (insert_res.data or [summary_row])[0]\n        return {\"summary\": stored_summary}\n\n    graph = StateGraph(IngestionState)\n    graph.add_node(\"detect_topics\", detect_topics)\n    graph.add_node(\"chunk_and_embed\", chunk_and_embed)\n    graph.add_node(\"generate_summary\", generate_summary)\n\n    graph.add_edge(START, \"detect_topics\")\n    graph.add_edge(\"detect_topics\", \"chunk_and_embed\")\n    graph.add_edge(\"chunk_and_embed\", \"generate_summary\")\n    graph.add_edge(\"generate_summary\", END)\n\n    return graph.compile()\n\n\ndef run_ai_ingestion_pipeline(\n    *,\n    document_id: str,\n    user_id: str,\n    title: str,\n    pages: list[dict[str, Any]],\n    supabase_client: Client,\n    genai_client: Any | None = None,\n    embeddings_client: Any | None = None,\n    sleep_fn: Callable[[float], None] = time.sleep,\n) -> IngestionState:\n    \"\"\"\n    Execute the full Phase 3 LangGraph AI pipeline on extracted immutable pages.\n\n    Clears prior AI artifacts for idempotency while never touching document_pages.\n    \"\"\"\n    settings = get_settings()\n    if (genai_client is None or embeddings_client is None) and not settings.GEMINI_API_KEY:\n        raise AIProcessingError(\n            \"GEMINI_API_KEY is not configured. Set GEMINI_API_KEY in backend environment variables.\"\n        )\n\n    if not pages:\n        raise AIProcessingError(\"Cannot run AI indexing on a document with zero pages.\")\n\n    resolved_genai = genai_client or genai.Client(api_key=settings.GEMINI_API_KEY)\n    resolved_embeddings = embeddings_client or GoogleGenerativeAIEmbeddings(\n        model=settings.GEMINI_EMBEDDING_MODEL,\n        google_api_key=settings.GEMINI_API_KEY,\n        task_type=\"RETRIEVAL_DOCUMENT\",\n        output_dimensionality=EMBEDDING_DIMENSION,\n    )\n\n    # Idempotently clear AI artifacts while keeping immutable document_pages untouched\n    clear_ai_artifacts(supabase_client, document_id, user_id)\n\n    sorted_pages = sorted(pages, key=lambda p: int(p[\"page_number\"]))\n    compiled_graph = build_ingestion_graph(\n        supabase=supabase_client,\n        genai_client=resolved_genai,\n        embeddings_client=resolved_embeddings,\n        generation_model=settings.GEMINI_GENERATION_MODEL,\n        sleep_fn=sleep_fn,\n    )\n\n    return compiled_graph.invoke(\n        {\n            \"document_id\": document_id,\n            \"user_id\": user_id,\n            \"title\": title,\n            \"pages\": sorted_pages,\n        }\n    )\n",
+   "line_count": 614,
+   "size_bytes": 21298,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/services/pdf_extractor.py",
+   "language": "python",
+   "content": "from dataclasses import dataclass\nfrom pathlib import Path\nimport tempfile\nfrom typing import Any, Literal\nimport pymupdf as fitz\nimport ocrmypdf\n\nMIN_NATIVE_TEXT_CHARS = 30\nExtractionMethod = Literal[\"pymupdf\", \"ocrmypdf_tesseract\"]\n\n\nclass PDFExtractionError(Exception):\n    \"\"\"Raised when a PDF is invalid, encrypted, empty, or fails extraction/OCR.\"\"\"\n\n\n@dataclass(frozen=True)\nclass ExtractedPage:\n    \"\"\"Immutable original content extracted for a single 1-indexed PDF page.\"\"\"\n\n    page_number: int\n    extraction_method: ExtractionMethod\n    raw_text: str\n    structured_blocks: list[dict[str, Any]]\n\n\n@dataclass(frozen=True)\nclass ExtractionResult:\n    \"\"\"Complete ordered 1..N page extraction output for a PDF document.\"\"\"\n\n    page_count: int\n    pages: list[ExtractedPage]\n\n\ndef _extract_sorted_blocks(page: fitz.Page) -> tuple[str, list[dict[str, Any]]]:\n    \"\"\"Extract text blocks in natural reading order preserving paragraphs and headings.\"\"\"\n    raw_blocks = page.get_text(\"blocks\", sort=True)\n    structured_blocks: list[dict[str, Any]] = []\n    text_parts: list[str] = []\n\n    for block in raw_blocks:\n        x0, y0, x1, y1, text, _block_no, block_type = block\n        if block_type != 0:\n            continue\n\n        normalized = str(text).replace(\"\\r\\n\", \"\\n\").strip()\n        if not normalized:\n            continue\n\n        block_index = len(structured_blocks)\n        structured_blocks.append(\n            {\n                \"block_index\": block_index,\n                \"bbox\": [\n                    round(float(x0), 2),\n                    round(float(y0), 2),\n                    round(float(x1), 2),\n                    round(float(y1), 2),\n                ],\n                \"text\": normalized,\n                \"block_type\": \"text\",\n            }\n        )\n        text_parts.append(normalized)\n\n    return \"\\n\\n\".join(text_parts), structured_blocks\n\n\ndef _run_selective_ocr(\n    ocr_source_doc: fitz.Document,\n    ocr_page_numbers: list[int],\n) -> dict[int, ExtractedPage]:\n    \"\"\"Run OCRmyPDF + Tesseract on scanned-only sub-PDF pages and map back to original page numbers.\"\"\"\n    with tempfile.TemporaryDirectory(prefix=\"ai_pdf_ocr_\") as tmp_dir:\n        tmp_path = Path(tmp_dir)\n        temp_in = tmp_path / \"scanned_pages_in.pdf\"\n        temp_out = tmp_path / \"scanned_pages_out.pdf\"\n        ocr_source_doc.save(str(temp_in))\n\n        try:\n            ocrmypdf.ocr(\n                str(temp_in),\n                str(temp_out),\n                force_ocr=True,\n                deskew=True,\n                optimize=0,\n                output_type=\"pdf\",\n            )\n        except Exception as exc:  # noqa: BLE001\n            raise PDFExtractionError(f\"OCR processing failed: {exc}\") from exc\n\n        ocr_out_doc: fitz.Document | None = None\n        try:\n            ocr_out_doc = fitz.open(str(temp_out))\n            if len(ocr_out_doc) != len(ocr_page_numbers):\n                raise PDFExtractionError(\n                    f\"OCR output page count mismatch: expected {len(ocr_page_numbers)}, got {len(ocr_out_doc)}.\"\n                )\n\n            ocr_pages: dict[int, ExtractedPage] = {}\n            for i, original_page_number in enumerate(ocr_page_numbers):\n                raw_text, structured_blocks = _extract_sorted_blocks(ocr_out_doc[i])\n                ocr_pages[original_page_number] = ExtractedPage(\n                    page_number=original_page_number,\n                    extraction_method=\"ocrmypdf_tesseract\",\n                    raw_text=raw_text,\n                    structured_blocks=structured_blocks,\n                )\n            return ocr_pages\n        except PDFExtractionError:\n            raise\n        except Exception as exc:  # noqa: BLE001\n            raise PDFExtractionError(f\"Failed to read OCR output PDF: {exc}\") from exc\n        finally:\n            if ocr_out_doc is not None:\n                ocr_out_doc.close()\n\n\ndef extract_pdf_pages(pdf_bytes: bytes) -> ExtractionResult:\n    \"\"\"\n    Perform page-level hybrid extraction on a PDF byte stream.\n\n    Native pages (>= 30 selectable characters) are extracted directly with PyMuPDF.\n    Scanned pages (< 30 selectable characters) are bundled into a sub-PDF and OCR'd\n    with OCRmyPDF + Tesseract, then merged back in strict 1..N page order.\n    \"\"\"\n    if not pdf_bytes or not pdf_bytes.lstrip().startswith(b\"%PDF-\"):\n        raise PDFExtractionError(\"Invalid PDF payload: missing %PDF- file header.\")\n\n    src_doc: fitz.Document | None = None\n    ocr_source_doc: fitz.Document | None = None\n\n    try:\n        try:\n            src_doc = fitz.open(stream=pdf_bytes, filetype=\"pdf\")\n        except Exception as exc:  # noqa: BLE001\n            raise PDFExtractionError(f\"Corrupt or unreadable PDF file: {exc}\") from exc\n\n        if src_doc.needs_pass:\n            raise PDFExtractionError(\n                \"PDF is encrypted or password-protected. Please unlock it before uploading.\"\n            )\n\n        page_count = len(src_doc)\n        if page_count == 0:\n            raise PDFExtractionError(\"PDF contains zero pages.\")\n\n        extracted_by_page: dict[int, ExtractedPage] = {}\n        ocr_indices: list[int] = []\n        ocr_page_numbers: list[int] = []\n        ocr_source_doc = fitz.open()\n\n        for idx in range(page_count):\n            page_number = idx + 1\n            page = src_doc[idx]\n            selectable_text = page.get_text(\"text\").strip()\n\n            if len(selectable_text) >= MIN_NATIVE_TEXT_CHARS:\n                raw_text, structured_blocks = _extract_sorted_blocks(page)\n                extracted_by_page[page_number] = ExtractedPage(\n                    page_number=page_number,\n                    extraction_method=\"pymupdf\",\n                    raw_text=raw_text,\n                    structured_blocks=structured_blocks,\n                )\n            else:\n                ocr_indices.append(idx)\n                ocr_page_numbers.append(page_number)\n                ocr_source_doc.insert_pdf(src_doc, from_page=idx, to_page=idx)\n\n        if ocr_indices:\n            ocr_pages = _run_selective_ocr(ocr_source_doc, ocr_page_numbers)\n            extracted_by_page.update(ocr_pages)\n\n        ordered_pages = [\n            extracted_by_page[page_num] for page_num in range(1, page_count + 1)\n        ]\n        return ExtractionResult(page_count=page_count, pages=ordered_pages)\n    finally:\n        if ocr_source_doc is not None:\n            ocr_source_doc.close()\n        if src_doc is not None:\n            src_doc.close()\n",
+   "line_count": 182,
+   "size_bytes": 6473,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/app/services/rag_service.py",
+   "language": "python",
+   "content": "import logging\nimport time\nfrom typing import Any, Callable, TypedDict\nfrom google import genai\nfrom google.genai import types as genai_types\nfrom langchain_google_genai import GoogleGenerativeAIEmbeddings\nfrom langgraph.graph import END, START, StateGraph\nfrom pydantic import BaseModel, Field\nfrom supabase import Client\n\nfrom app.core.config import get_settings\nfrom app.services.ai_pipeline import (\n    AIProcessingError,\n    EMBEDDING_DIMENSION,\n    call_with_retry,\n    parse_structured_response,\n)\n\nlogger = logging.getLogger(__name__)\n\nTOP_K_CHUNKS = 6\nMAX_CHAT_HISTORY_MESSAGES = 6\n\n\nclass RagServiceError(Exception):\n    \"\"\"Raised when RAG query embedding, retrieval, or answer generation fails.\"\"\"\n\n\nclass RagCitationSchema(BaseModel):\n    \"\"\"Structured citation returned by Gemini grounded in retrieved chunks.\"\"\"\n\n    page_number: int = Field(ge=1)\n    snippet: str = Field(min_length=1)\n    topic_name: str | None = None\n\n\nclass GroundedRagResponseSchema(BaseModel):\n    \"\"\"Structured Gemini RAG response schema with answer and page citations.\"\"\"\n\n    answer: str = Field(min_length=1)\n    answered_from_document: bool = Field(\n        default=True,\n        description=\"True when the retrieved passages contain the answer; false if the document lacks the information.\",\n    )\n    citations: list[RagCitationSchema] = Field(default_factory=list)\n\n\nclass RagState(TypedDict, total=False):\n    \"\"\"LangGraph state for grounded document Q&A.\"\"\"\n\n    document_id: str\n    user_id: str\n    document_title: str\n    question: str\n    history: list[dict[str, Any]]\n    query_embedding: list[float]\n    retrieved_chunks: list[dict[str, Any]]\n    answer: str\n    citations: list[dict[str, Any]]\n\n\ndef _format_history(history: list[dict[str, Any]]) -> str:\n    if not history:\n        return \"No prior conversation messages.\"\n    recent = history[-MAX_CHAT_HISTORY_MESSAGES:]\n    lines = []\n    for msg in recent:\n        role_label = \"User\" if msg.get(\"role\") == \"user\" else \"Assistant\"\n        lines.append(f\"{role_label}: {str(msg.get('content') or '').strip()}\")\n    return \"\\n\".join(lines)\n\n\ndef _format_retrieved_context(chunks: list[dict[str, Any]]) -> str:\n    blocks: list[str] = []\n    for idx, chunk in enumerate(chunks, start=1):\n        page_num = int(chunk[\"page_number\"])\n        metadata = chunk.get(\"metadata\") or {}\n        topic_name = str(metadata.get(\"topic_name\") or \"General Section\")\n        similarity = chunk.get(\"similarity\")\n        sim_note = f\" | Similarity: {similarity:.3f}\" if isinstance(similarity, (int, float)) else \"\"\n        content = str(chunk.get(\"content\") or \"\").strip()\n        blocks.append(\n            f\"[Chunk {idx} | Page {page_num} | Topic: {topic_name}{sim_note}]\\n{content}\"\n        )\n    return \"\\n\\n\".join(blocks)\n\n\ndef _sanitize_citations(\n    raw_citations: list[RagCitationSchema],\n    retrieved_chunks: list[dict[str, Any]],\n    answered_from_document: bool = True,\n) -> list[dict[str, Any]]:\n    \"\"\"Keep citations grounded in the retrieved chunk pages and backfill topic metadata.\"\"\"\n    if not answered_from_document or not raw_citations:\n        return []\n\n    chunks_by_page: dict[int, dict[str, Any]] = {}\n    for chunk in retrieved_chunks:\n        page_num = int(chunk[\"page_number\"])\n        chunks_by_page.setdefault(page_num, chunk)\n\n    valid_pages = set(chunks_by_page.keys())\n    sanitized: list[dict[str, Any]] = []\n    seen_pairs: set[tuple[int, str]] = set()\n\n    for item in raw_citations:\n        page_num = int(item.page_number)\n        if page_num not in valid_pages:\n            continue\n        snippet = item.snippet.strip()\n        if not snippet:\n            continue\n        key = (page_num, snippet[:80])\n        if key in seen_pairs:\n            continue\n        seen_pairs.add(key)\n\n        matched_chunk = chunks_by_page[page_num]\n        fallback_topic = (matched_chunk.get(\"metadata\") or {}).get(\"topic_name\")\n        sanitized.append(\n            {\n                \"page_number\": page_num,\n                \"snippet\": snippet[:280],\n                \"topic_name\": (item.topic_name or \"\").strip() or fallback_topic,\n            }\n        )\n\n    return sanitized\n\n\ndef build_rag_graph(\n    *,\n    supabase: Client,\n    genai_client: Any,\n    embeddings_client: Any,\n    generation_model: str,\n    sleep_fn: Callable[[float], None] = time.sleep,\n):\n    \"\"\"Build and compile the stateful LangGraph RAG question-answering workflow.\"\"\"\n\n    def embed_query(state: RagState) -> RagState:\n        question = state[\"question\"]\n\n        def _embed() -> list[float]:\n            return embeddings_client.embed_query(\n                question,\n                output_dimensionality=EMBEDDING_DIMENSION,\n            )\n\n        try:\n            vec = call_with_retry(\"Query embedding\", _embed, sleep_fn=sleep_fn)\n        except AIProcessingError as exc:\n            raise RagServiceError(str(exc)) from exc\n\n        vec_list = [float(x) for x in vec]\n        if len(vec_list) != EMBEDDING_DIMENSION:\n            raise RagServiceError(\n                f\"Invalid query embedding dimensionality: expected {EMBEDDING_DIMENSION}, got {len(vec_list)}.\"\n            )\n        return {\"query_embedding\": vec_list}\n\n    def retrieve_chunks(state: RagState) -> RagState:\n        res = supabase.rpc(\n            \"match_document_chunks\",\n            {\n                \"query_embedding\": state[\"query_embedding\"],\n                \"match_document_id\": state[\"document_id\"],\n                \"match_user_id\": state[\"user_id\"],\n                \"match_count\": TOP_K_CHUNKS,\n            },\n        ).execute()\n\n        raw_rows = list(res.data or [])\n        filtered = [\n            row\n            for row in raw_rows\n            if str(row.get(\"document_id\", state[\"document_id\"])) == state[\"document_id\"]\n        ]\n        return {\"retrieved_chunks\": filtered[:TOP_K_CHUNKS]}\n\n    def generate_answer(state: RagState) -> RagState:\n        retrieved_chunks = state.get(\"retrieved_chunks\") or []\n        if not retrieved_chunks:\n            return {\n                \"answer\": (\n                    \"I could not find relevant passages in this PDF to answer your question. \"\n                    \"Please rephrase or ask about content covered in the uploaded document.\"\n                ),\n                \"citations\": [],\n            }\n\n        context_block = _format_retrieved_context(retrieved_chunks)\n        history_block = _format_history(state.get(\"history\") or [])\n\n        prompt = (\n            \"You are a precision document assistant answering a user's question strictly from \"\n            \"the retrieved passages of an uploaded PDF.\\n\\n\"\n            \"STRICT RULES:\\n\"\n            \"1. Answer ONLY using facts explicitly stated in the Retrieved Context below.\\n\"\n            \"2. If the Retrieved Context does not contain enough information to answer the question, \"\n            \"clearly state that the document does not provide that answer—do NOT guess or extrapolate—and set \"\n            \"answered_from_document=false with citations=[].\\n\"\n            \"3. When answered_from_document=true, cite exact 1-indexed page_number values from the retrieved \"\n            \"[Page X] passages, along with a concise verbatim snippet and the topic_name.\\n\\n\"\n            f\"Document Title: {state['document_title']}\\n\\n\"\n            f\"Recent Chat History:\\n{history_block}\\n\\n\"\n            f\"Retrieved Context:\\n{context_block}\\n\\n\"\n            f\"User Question: {state['question']}\"\n        )\n\n        def _invoke_answer() -> GroundedRagResponseSchema:\n            response = genai_client.models.generate_content(\n                model=generation_model,\n                contents=prompt,\n                config=genai_types.GenerateContentConfig(\n                    temperature=0.1,\n                    response_mime_type=\"application/json\",\n                    response_schema=GroundedRagResponseSchema,\n                ),\n            )\n            return parse_structured_response(response, GroundedRagResponseSchema)\n\n        try:\n            parsed = call_with_retry(\n                \"RAG answer generation\",\n                _invoke_answer,\n                sleep_fn=sleep_fn,\n            )\n        except AIProcessingError as exc:\n            raise RagServiceError(str(exc)) from exc\n\n        citations = _sanitize_citations(\n            parsed.citations,\n            retrieved_chunks,\n            answered_from_document=parsed.answered_from_document,\n        )\n        return {\n            \"answer\": parsed.answer.strip(),\n            \"citations\": citations,\n        }\n\n    graph = StateGraph(RagState)\n    graph.add_node(\"embed_query\", embed_query)\n    graph.add_node(\"retrieve_chunks\", retrieve_chunks)\n    graph.add_node(\"generate_answer\", generate_answer)\n\n    graph.add_edge(START, \"embed_query\")\n    graph.add_edge(\"embed_query\", \"retrieve_chunks\")\n    graph.add_edge(\"retrieve_chunks\", \"generate_answer\")\n    graph.add_edge(\"generate_answer\", END)\n\n    return graph.compile()\n\n\ndef run_rag_chat(\n    *,\n    document_id: str,\n    user_id: str,\n    document_title: str,\n    question: str,\n    supabase_client: Client,\n    genai_client: Any | None = None,\n    embeddings_client: Any | None = None,\n    sleep_fn: Callable[[float], None] = time.sleep,\n) -> dict[str, Any]:\n    \"\"\"Execute grounded RAG over a ready document and persist user + assistant chat_messages.\"\"\"\n    cleaned_question = question.strip()\n    if not cleaned_question:\n        raise RagServiceError(\"Question must not be empty.\")\n\n    settings = get_settings()\n    if (genai_client is None or embeddings_client is None) and not settings.GEMINI_API_KEY:\n        raise RagServiceError(\n            \"GEMINI_API_KEY is not configured. Set GEMINI_API_KEY in backend environment variables.\"\n        )\n\n    resolved_genai = genai_client or genai.Client(api_key=settings.GEMINI_API_KEY)\n    resolved_embeddings = embeddings_client or GoogleGenerativeAIEmbeddings(\n        model=settings.GEMINI_EMBEDDING_MODEL,\n        google_api_key=settings.GEMINI_API_KEY,\n        task_type=\"RETRIEVAL_QUERY\",\n        output_dimensionality=EMBEDDING_DIMENSION,\n    )\n\n    history_res = (\n        supabase_client.table(\"chat_messages\")\n        .select(\"role, content\")\n        .eq(\"document_id\", document_id)\n        .eq(\"user_id\", user_id)\n        .order(\"created_at\", desc=False)\n        .execute()\n    )\n\n    compiled_graph = build_rag_graph(\n        supabase=supabase_client,\n        genai_client=resolved_genai,\n        embeddings_client=resolved_embeddings,\n        generation_model=settings.GEMINI_GENERATION_MODEL,\n        sleep_fn=sleep_fn,\n    )\n\n    result = compiled_graph.invoke(\n        {\n            \"document_id\": document_id,\n            \"user_id\": user_id,\n            \"document_title\": document_title,\n            \"question\": cleaned_question,\n            \"history\": list(history_res.data or []),\n        }\n    )\n\n    answer_text = str(result.get(\"answer\") or \"\").strip()\n    citations = list(result.get(\"citations\") or [])\n\n    user_insert = (\n        supabase_client.table(\"chat_messages\")\n        .insert(\n            {\n                \"document_id\": document_id,\n                \"user_id\": user_id,\n                \"role\": \"user\",\n                \"content\": cleaned_question,\n                \"citations\": [],\n            }\n        )\n        .execute()\n    )\n    assistant_insert = (\n        supabase_client.table(\"chat_messages\")\n        .insert(\n            {\n                \"document_id\": document_id,\n                \"user_id\": user_id,\n                \"role\": \"assistant\",\n                \"content\": answer_text,\n                \"citations\": citations,\n            }\n        )\n        .execute()\n    )\n\n    user_msg_id = (user_insert.data or [{}])[0].get(\"id\")\n    assistant_msg_id = (assistant_insert.data or [{}])[0].get(\"id\")\n\n    return {\n        \"answer\": answer_text,\n        \"citations\": citations,\n        \"user_message_id\": user_msg_id,\n        \"assistant_message_id\": assistant_msg_id,\n    }\n",
+   "line_count": 350,
+   "size_bytes": 11940,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/backend/supabase_schema.sql",
+   "language": "sql",
+   "content": "-- =====================================================================\n-- AI PDF Reader — Idempotent Supabase PostgreSQL + pgvector + Storage Schema\n-- =====================================================================\n\n-- 1. Vector extension\nCREATE EXTENSION IF NOT EXISTS vector;\n\n-- 2. Shared updated_at trigger helper\nCREATE OR REPLACE FUNCTION public.set_updated_at()\nRETURNS TRIGGER\nLANGUAGE plpgsql\nAS $$\nBEGIN\n  NEW.updated_at = now();\n  RETURN NEW;\nEND;\n$$;\n\n-- 3. Core tables\nCREATE TABLE IF NOT EXISTS public.documents (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\n  title TEXT NOT NULL,\n  storage_path TEXT NOT NULL,\n  page_count INT DEFAULT 0,\n  status TEXT NOT NULL DEFAULT 'queued'\n    CHECK (status IN ('queued', 'extracting', 'indexing', 'ready', 'failed')),\n  processing_stage TEXT,\n  retry_count INT NOT NULL DEFAULT 0,\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n  error_message TEXT,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nDROP TRIGGER IF EXISTS trg_documents_updated_at ON public.documents;\nCREATE TRIGGER trg_documents_updated_at\n  BEFORE UPDATE ON public.documents\n  FOR EACH ROW\n  EXECUTE FUNCTION public.set_updated_at();\n\nCREATE TABLE IF NOT EXISTS public.document_pages (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  document_id UUID NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,\n  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\n  page_number INT NOT NULL,\n  extraction_method TEXT NOT NULL\n    CHECK (extraction_method IN ('pymupdf', 'ocrmypdf_tesseract')),\n  raw_text TEXT NOT NULL,\n  structured_blocks JSONB,\n  UNIQUE (document_id, page_number)\n);\n\nCREATE TABLE IF NOT EXISTS public.topic_folders (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  document_id UUID NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,\n  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  description TEXT,\n  page_numbers INT[] NOT NULL DEFAULT '{}',\n  content_excerpt TEXT NOT NULL,\n  sort_order INT NOT NULL DEFAULT 0\n);\n\nCREATE TABLE IF NOT EXISTS public.document_chunks (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  document_id UUID NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,\n  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\n  topic_id UUID REFERENCES public.topic_folders(id) ON DELETE SET NULL,\n  page_number INT NOT NULL,\n  chunk_index INT NOT NULL,\n  content TEXT NOT NULL,\n  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,\n  embedding VECTOR(768) NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS public.document_summaries (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  document_id UUID UNIQUE NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,\n  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\n  overview TEXT NOT NULL,\n  topic_summaries JSONB NOT NULL DEFAULT '[]'::jsonb,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE TABLE IF NOT EXISTS public.chat_messages (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  document_id UUID NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,\n  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\n  role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),\n  content TEXT NOT NULL,\n  citations JSONB NOT NULL DEFAULT '[]'::jsonb,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\n-- 4. Indexes\nCREATE INDEX IF NOT EXISTS idx_documents_user\n  ON public.documents (user_id, created_at DESC);\n\nCREATE INDEX IF NOT EXISTS idx_pages_doc_page\n  ON public.document_pages (document_id, page_number);\n\nCREATE INDEX IF NOT EXISTS idx_chunks_doc_user\n  ON public.document_chunks (document_id, user_id);\n\nCREATE INDEX IF NOT EXISTS idx_chunks_embedding\n  ON public.document_chunks\n  USING hnsw (embedding vector_cosine_ops);\n\nCREATE INDEX IF NOT EXISTS idx_topics_doc_sort\n  ON public.topic_folders (document_id, sort_order);\n\nCREATE INDEX IF NOT EXISTS idx_chat_doc_user_created\n  ON public.chat_messages (document_id, user_id, created_at ASC);\n\n-- 5. User-isolated semantic vector search RPC\nCREATE OR REPLACE FUNCTION public.match_document_chunks(\n  query_embedding VECTOR(768),\n  match_document_id UUID,\n  match_user_id UUID,\n  match_count INT DEFAULT 6\n)\nRETURNS TABLE (\n  id UUID,\n  document_id UUID,\n  topic_id UUID,\n  page_number INT,\n  chunk_index INT,\n  content TEXT,\n  metadata JSONB,\n  similarity FLOAT\n)\nLANGUAGE sql\nSTABLE\nSECURITY INVOKER\nSET search_path = public, extensions\nAS $$\n  SELECT\n    dc.id,\n    dc.document_id,\n    dc.topic_id,\n    dc.page_number,\n    dc.chunk_index,\n    dc.content,\n    dc.metadata,\n    1 - (dc.embedding <=> query_embedding) AS similarity\n  FROM public.document_chunks AS dc\n  WHERE dc.document_id = match_document_id\n    AND dc.user_id = match_user_id\n    AND (auth.uid() IS NULL OR dc.user_id = auth.uid())\n  ORDER BY dc.embedding <=> query_embedding ASC\n  LIMIT GREATEST(match_count, 1);\n$$;\n\n-- 6. Row-Level Security (RLS) across all application tables\nALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.document_pages ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.topic_folders ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.document_chunks ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.document_summaries ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;\n\nDROP POLICY IF EXISTS \"Users manage own documents\" ON public.documents;\nCREATE POLICY \"Users manage own documents\"\n  ON public.documents\n  FOR ALL\n  TO authenticated\n  USING (auth.uid() = user_id)\n  WITH CHECK (auth.uid() = user_id);\n\nDROP POLICY IF EXISTS \"Users manage own document_pages\" ON public.document_pages;\nCREATE POLICY \"Users manage own document_pages\"\n  ON public.document_pages\n  FOR ALL\n  TO authenticated\n  USING (auth.uid() = user_id)\n  WITH CHECK (auth.uid() = user_id);\n\nDROP POLICY IF EXISTS \"Users manage own topic_folders\" ON public.topic_folders;\nCREATE POLICY \"Users manage own topic_folders\"\n  ON public.topic_folders\n  FOR ALL\n  TO authenticated\n  USING (auth.uid() = user_id)\n  WITH CHECK (auth.uid() = user_id);\n\nDROP POLICY IF EXISTS \"Users manage own document_chunks\" ON public.document_chunks;\nCREATE POLICY \"Users manage own document_chunks\"\n  ON public.document_chunks\n  FOR ALL\n  TO authenticated\n  USING (auth.uid() = user_id)\n  WITH CHECK (auth.uid() = user_id);\n\nDROP POLICY IF EXISTS \"Users manage own document_summaries\" ON public.document_summaries;\nCREATE POLICY \"Users manage own document_summaries\"\n  ON public.document_summaries\n  FOR ALL\n  TO authenticated\n  USING (auth.uid() = user_id)\n  WITH CHECK (auth.uid() = user_id);\n\nDROP POLICY IF EXISTS \"Users manage own chat_messages\" ON public.chat_messages;\nCREATE POLICY \"Users manage own chat_messages\"\n  ON public.chat_messages\n  FOR ALL\n  TO authenticated\n  USING (auth.uid() = user_id)\n  WITH CHECK (auth.uid() = user_id);\n\n-- 7. Private Storage bucket & folder-scoped RLS policies\nINSERT INTO storage.buckets (id, name, public)\nVALUES ('pdf-documents', 'pdf-documents', false)\nON CONFLICT (id) DO UPDATE SET public = false;\n\nDROP POLICY IF EXISTS \"Users read own pdf objects\" ON storage.objects;\nCREATE POLICY \"Users read own pdf objects\"\n  ON storage.objects\n  FOR SELECT\n  TO authenticated\n  USING (\n    bucket_id = 'pdf-documents'\n    AND (storage.foldername(name))[1] = auth.uid()::text\n  );\n\nDROP POLICY IF EXISTS \"Users upload own pdf objects\" ON storage.objects;\nCREATE POLICY \"Users upload own pdf objects\"\n  ON storage.objects\n  FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    bucket_id = 'pdf-documents'\n    AND (storage.foldername(name))[1] = auth.uid()::text\n  );\n\nDROP POLICY IF EXISTS \"Users update own pdf objects\" ON storage.objects;\nCREATE POLICY \"Users update own pdf objects\"\n  ON storage.objects\n  FOR UPDATE\n  TO authenticated\n  USING (\n    bucket_id = 'pdf-documents'\n    AND (storage.foldername(name))[1] = auth.uid()::text\n  )\n  WITH CHECK (\n    bucket_id = 'pdf-documents'\n    AND (storage.foldername(name))[1] = auth.uid()::text\n  );\n\nDROP POLICY IF EXISTS \"Users delete own pdf objects\" ON storage.objects;\nCREATE POLICY \"Users delete own pdf objects\"\n  ON storage.objects\n  FOR DELETE\n  TO authenticated\n  USING (\n    bucket_id = 'pdf-documents'\n    AND (storage.foldername(name))[1] = auth.uid()::text\n  );\n",
+   "line_count": 257,
+   "size_bytes": 8345,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/frontend/package.json",
+   "language": "json",
+   "content": "{\n  \"name\": \"ai-pdf-reader-frontend\",\n  \"private\": true,\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"tsc -b && vite build\",\n    \"preview\": \"vite preview\"\n  },\n  \"dependencies\": {\n    \"@supabase/supabase-js\": \"^2.120.0\",\n    \"axios\": \"^1.22.0\",\n    \"lucide-react\": \"^0.511.0\",\n    \"pdfjs-dist\": \"^6.5.438\",\n    \"posthog-js\": \"^1.459.0\",\n    \"react\": \"^19.3.1\",\n    \"react-dom\": \"^19.3.1\",\n    \"react-router-dom\": \"^7.18.7\"\n  },\n  \"devDependencies\": {\n    \"@types/react\": \"^19.1.2\",\n    \"@types/react-dom\": \"^19.1.2\",\n    \"@vitejs/plugin-react\": \"^4.4.1\",\n    \"autoprefixer\": \"^10.7.1\",\n    \"postcss\": \"^8.5.35\",\n    \"tailwindcss\": \"^3.4.19\",\n    \"typescript\": \"^5.8.3\",\n    \"vite\": \"^6.3.5\"\n  }\n}\n",
+   "line_count": 31,
+   "size_bytes": 742,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/frontend/src/index.css",
+   "language": "css",
+   "content": "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n\n@layer base {\n  html {\n    scroll-padding-top: 5rem;\n  }\n\n  @media (prefers-reduced-motion: reduce) {\n    html {\n      scroll-behavior: auto;\n    }\n\n    .animate-scan-sweep {\n      animation: none !important;\n      transform: translateY(150px);\n    }\n  }\n\n  :focus-visible {\n    outline: 2px solid #0A0A0A;\n    outline-offset: 2px;\n  }\n}\n\n[hidden] {\n  display: none !important;\n}\n\n.card-ambient-shadow {\n  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.04);\n}\n\n.chip-ambient-shadow {\n  box-shadow: 0 16px 32px -10px rgba(0, 0, 0, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.05);\n}\n\n.laser-glow {\n  box-shadow: 0 0 14px 2px rgba(34, 197, 94, 0.35);\n}\n\n@keyframes scanSweep {\n  0%,\n  100% {\n    transform: translateY(18px);\n    opacity: 0.85;\n  }\n  50% {\n    transform: translateY(310px);\n    opacity: 1;\n  }\n}\n\n.animate-scan-sweep {\n  animation: scanSweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;\n}\n\n.filter-original {\n  filter: none;\n}\n\n.filter-ocr-layer {\n  filter: grayscale(100%) contrast(145%) brightness(105%);\n}\n\n.filter-clean {\n  filter: contrast(116%) brightness(110%) saturate(85%);\n}\n\n.filter-ai {\n  filter: brightness(35%) contrast(110%);\n}\n\n.flash-active {\n  box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.65);\n}\n\n.visually-hidden:where(:not(:focus-within, :active)) {\n  position: absolute !important;\n  clip-path: inset(50%) !important;\n  overflow: hidden !important;\n  width: 1px !important;\n  height: 1px !important;\n  margin: -1px !important;\n  padding: 0 !important;\n  border: 0 !important;\n  white-space: nowrap !important;\n}\n",
+   "line_count": 89,
+   "size_bytes": 1632,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/frontend/src/lib/posthog.ts",
+   "language": "typescript",
+   "content": "import posthog from 'posthog-js';\n\nlet isInitialized = false;\n\nexport function initPostHog(): void {\n  const apiKey = import.meta.env.VITE_POSTHOG_KEY?.trim();\n  if (!apiKey || isInitialized) {\n    return;\n  }\n\n  const apiHost =\n    import.meta.env.VITE_POSTHOG_HOST?.trim() || 'https://us.i.posthog.com';\n\n  posthog.init(apiKey, {\n    api_host: apiHost,\n    capture_pageview: false,\n    person_profiles: 'identified_only',\n  });\n  isInitialized = true;\n}\n\nexport function trackPageView(path: string): void {\n  if (!isInitialized) return;\n  posthog.capture('$pageview', {\n    $current_url: window.location.href,\n    path,\n  });\n}\n\nexport function identifyUser(userId: string, email?: string): void {\n  if (!isInitialized) return;\n  posthog.identify(userId, email ? { email } : undefined);\n}\n\nexport function resetAnalyticsUser(): void {\n  if (!isInitialized) return;\n  posthog.reset();\n}\n\nexport function trackEvent(\n  eventName: string,\n  properties?: Record<string, unknown>,\n): void {\n  if (!isInitialized) return;\n  posthog.capture(eventName, properties);\n}\n",
+   "line_count": 46,
+   "size_bytes": 1062,
+   "is_binary": false,
+   "is_sensitive": false
+  },
+  {
+   "path": "AI-PDF-Reader-HEAD/frontend/src/main.tsx",
+   "language": "tsx",
+   "content": "import { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport './index.css';\nimport { App } from './App';\nimport { initPostHog } from './lib/posthog';\n\ninitPostHog();\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <App />\n  </StrictMode>,\n);\n",
+   "line_count": 13,
+   "size_bytes": 296,
+   "is_binary": false,
+   "is_sensitive": false
+  }
+ ]
+}

@@ -4,6 +4,7 @@ import { parseAuthRedirectState } from "./lib/authRedirect.js";
 import { clearGuestSession } from "./lib/guestSession.js";
 import { isSupabaseConfigured, supabase } from "./lib/supabaseClient.js";
 import AuthPage, { AuthGate } from "./pages/AuthPage.jsx";
+import ExamplePage from "./pages/ExamplePage.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import WorkspacePage from "./pages/WorkspacePage.jsx";
 
@@ -49,7 +50,17 @@ export default function App() {
       <AuthRedirectCoordinator />
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/auth" element={<AuthPage redirectTo="/workspace" />} />
+        <Route path="/example" element={<ExamplePage />} />
+        <Route
+          path="/auth"
+          element={
+            isSupabaseConfigured ? (
+              <AuthPage redirectTo="/workspace" />
+            ) : (
+              <Navigate to="/workspace" replace />
+            )
+          }
+        />
         <Route
           path="/workspace"
           element={

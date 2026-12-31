@@ -10,7 +10,7 @@ AI-powered platform for exploring, analyzing, organizing, and reconstructing cod
   - Import a public repository by URL (`POST /api/projects/import-github`), then check what its README says against its code (`POST /api/projects/{id}/claims`).
   - Each claim is marked Verified, Partly true, Contradicted, Not found or Not enough evidence, with links to the exact lines and a short list of what to fix first.
   - Quotes returned by Gemini are searched for in the real files. Quotes that don't exist are removed, and a verdict left with no proof is downgraded.
-  - Accuracy is measured against hand-written labels: `cd backend && python -m eval.run_eval`. On 43 labelled claims from 5 public repositories, two runs on 31 December 2026 (`gemini-3.5-flash-lite`) gave the expected verdict for 37 and 35 claims (86% and 81%). Every claim it marked Verified was right (36 of 36). Four of the five repositories were used while improving the prompt; on the fifth it scored 8 of 10 both times.
+  - Accuracy is measured against hand-written labels: `cd backend && python -m eval.run_eval`. On 43 labelled claims from 5 public repositories, two runs on 31 December 2026 (`gemini-3.5-flash-lite`) gave the expected verdict for 37 claims (86%) both times. Every claim it marked Verified was right (36 of 36). Four of the five repositories were used while improving the prompt; on the fifth it scored 8 of 10 both times.
   - Limits: it reads code but never runs it, "Not found" means the search did not find it, and the repository needs a README.
 - **Safe Repository Upload & Code Explorer**
   - Upload `.zip` archives or multi-file source trees (`POST /api/projects/upload`) with strict path-traversal, symlink, non-regular file, file-count, and zip-bomb protections.

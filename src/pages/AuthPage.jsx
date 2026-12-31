@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -418,25 +418,7 @@ export function AuthPage({
             </div>
           )}
 
-          {!isSupabaseConfigured && !import.meta.env.DEV ? (
-            <div className={styles.noticeBox} role="status">
-              <strong>Accounts are closed on this demo</strong>
-              <span>Use Try Without Login below. No sign-up needed.</span>
-            </div>
-          ) : !isSupabaseConfigured ? (
-            <div className={styles.noticeBox} role="status">
-              <strong>Supabase configuration required for accounts</strong>
-              <span>
-                Account sign-in and password reset require your Supabase project
-                variables in your frontend <code>.env</code> file:
-              </span>
-              <pre className={styles.codeList}>
-{`VITE_API_BASE_URL=http://127.0.0.1:8000
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key`}
-              </pre>
-            </div>
-          ) : mode === "forgot" ? (
+          {mode === "forgot" ? (
             <form className={styles.form} onSubmit={handleSubmit}>
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="forgot-email">
@@ -632,8 +614,8 @@ VITE_SUPABASE_ANON_KEY=your-supabase-anon-key`}
               </button>
               <p className={styles.guestHint}>
                 Explore limited uploads in a temporary sandbox (small
-                projects of up to 200 files &amp; rate-limited AI).
-                {isSupabaseConfigured && " Sign up to save projects or use Organize, Reconstruct, and ZIP Export."}
+                projects of up to 200 files &amp; rate-limited AI). Sign up to save projects or use
+                Organize, Reconstruct, and ZIP Export.
               </p>
             </div>
           )}
@@ -724,6 +706,24 @@ export function AuthGate({ children }) {
     };
   }, []);
 
+  // Without accounts there is nothing to sign in to, so visitors go straight to the demo.
+  const startingGuest = useRef(false);
+  const [guestError, setGuestError] = useState("");
+  const startDemo = useCallback(() => {
+    if (startingGuest.current) return;
+    startingGuest.current = true;
+    setGuestError("");
+    startGuestSession()
+      .catch((err) => setGuestError(err.message))
+      .finally(() => {
+        startingGuest.current = false;
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured && !guestSession) startDemo();
+  }, [guestSession, startDemo]);
+
   if (checking) {
     return (
       <div className={styles.centerState}>
@@ -753,6 +753,26 @@ export function AuthGate({ children }) {
     return typeof children === "function"
       ? children({ user: null, isGuest: true, guest: guestSession })
       : children;
+  }
+
+  if (!isSupabaseConfigured) {
+    return (
+      <div className={styles.centerState} role="status">
+        {guestError ? (
+          <>
+            <span>{guestError}</span>
+            <button type="button" className={styles.guestBtn} style={{ width: "auto" }} onClick={startDemo}>
+              Try again
+            </button>
+          </>
+        ) : (
+          <>
+            <Loader2 size={16} />
+            <span>Starting the demo...</span>
+          </>
+        )}
+      </div>
+    );
   }
 
   return <AuthPage />;

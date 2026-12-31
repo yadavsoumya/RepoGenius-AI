@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import claimsShot from "../assets/shot-claims.jpg";
+import explainShot from "../assets/shot-explain.jpg";
+import filesShot from "../assets/shot-files.jpg";
+import importShot from "../assets/shot-import.jpg";
+import mapShot from "../assets/shot-map.jpg";
+import proofShot from "../assets/shot-proof.jpg";
 import { applyTheme, getActiveTheme, THEME_STORAGE_KEY } from "../lib/theme.js";
 import "../styles/landing.css";
 
@@ -51,6 +57,7 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const [theme, setTheme] = useState(() => getActiveTheme());
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [repoUrl, setRepoUrl] = useState("");
   const [activeFile, setActiveFile] = useState("Home.jsx");
   const [hasSwitchedFile, setHasSwitchedFile] = useState(false);
   const [hoveredLine, setHoveredLine] = useState(null);
@@ -72,6 +79,11 @@ export default function LandingPage() {
 
   function handleThemeSelect(next) {
     setTheme(applyTheme(next, true));
+  }
+
+  function handleCheckRepo(event) {
+    event.preventDefault();
+    navigate("/workspace", { state: { githubUrl: repoUrl.trim() } });
   }
 
   function handleOpenSampleFile(filename) {
@@ -221,21 +233,35 @@ export default function LandingPage() {
           <div className="container hero-grid">
             <div>
               <div className="eyebrow">
-                <span className="pulse"></span> YOUR CODE, FINALLY ORGANIZED
+                <span className="pulse"></span> README vs CODE
               </div>
               <h1>
-                Your code has a structure.
+                Does your README
                 <br />
-                <span className="accent">Let AI find it.</span>
+                <span className="accent">tell the truth?</span>
               </h1>
               <p className="hero-copy">
-                Turn scattered code into a project you can actually understand.
-                RepoGenius analyzes your files, maps the folder structure, and
-                explains what every file is there to do.
+                Paste a GitHub link. RepoGenius checks each claim and shows the
+                exact lines of code.
               </p>
+              <form className="repo-form" onSubmit={handleCheckRepo}>
+                <input
+                  type="text"
+                  inputMode="url"
+                  aria-label="GitHub repository link"
+                  placeholder="https://github.com/owner/repo"
+                  value={repoUrl}
+                  onChange={(event) => setRepoUrl(event.target.value)}
+                  maxLength={300}
+                  required
+                />
+                <button className="btn btn-primary" type="submit">
+                  Check README
+                </button>
+              </form>
               <div className="hero-actions">
-                <Link className="btn btn-primary" to="/workspace">
-                  Explore the experience <span>→</span>
+                <Link className="btn btn-ghost" to="/example">
+                  Try an example
                 </Link>
                 <a className="btn btn-ghost" href="#how-it-works">
                   See how it works
@@ -252,7 +278,7 @@ export default function LandingPage() {
                 >
                   <path d="m5 12 4 4L19 6" />
                 </svg>{" "}
-                Built for multiple languages · Made for developers
+                Free, no sign-up. Works with public repositories.
               </div>
             </div>
             <div className="workspace-wrap">
@@ -565,29 +591,29 @@ export default function LandingPage() {
             <div className="trust-item">
               <div className="trust-num">01</div>
               <div>
-                <strong>UPLOAD YOUR CODE</strong>
-                <span>Start with files or a ZIP</span>
+                <strong>PASTE A LINK</strong>
+                <span>Or upload files or a ZIP</span>
               </div>
             </div>
             <div className="trust-item">
               <div className="trust-num">02</div>
               <div>
-                <strong>MAP THE PROJECT</strong>
-                <span>See folders and connections</span>
+                <strong>CHECK THE README</strong>
+                <span>Each claim gets a verdict</span>
               </div>
             </div>
             <div className="trust-item">
               <div className="trust-num">03</div>
               <div>
-                <strong>UNDERSTAND FILES</strong>
-                <span>Get clear explanations</span>
+                <strong>SEE THE PROOF</strong>
+                <span>Open the exact lines</span>
               </div>
             </div>
             <div className="trust-item">
               <div className="trust-num">04</div>
               <div>
-                <strong>EXPORT YOUR WORK</strong>
-                <span>Download a project ZIP</span>
+                <strong>FIX WHAT IS WRONG</strong>
+                <span>Get a short list of fixes</span>
               </div>
             </div>
           </div>
@@ -597,18 +623,18 @@ export default function LandingPage() {
           <div className="container">
             <div className="section-head">
               <div className="kicker">A clearer way to work with code</div>
-              <h2>From loose files to a project that makes sense.</h2>
+              <h2>From a GitHub link to checked claims.</h2>
               <p>
-                Whether you're starting with one source file or an existing
-                codebase, RepoGenius helps reveal how the pieces fit together.
+                The AI has to quote real code. RepoGenius then looks up every
+                quote in your files and removes any that do not exist.
               </p>
             </div>
             <div className="steps">
               <article className="step-card">
                 <img
                   className="ref-image"
-                  src="https://blog.hcode.tech/blog/wp-content/uploads/2025/03/freepik__a-darkskinned-person-typing-on-a-laptop-with-code-__21297-e1741349635455-1024x590.jpeg"
-                  alt="Developer typing code on a laptop"
+                  src={importShot}
+                  alt="RepoGenius page with a box for a GitHub link"
                 />
                 <div className="step-top">
                   <span className="step-num">STEP / 01</span>
@@ -624,17 +650,17 @@ export default function LandingPage() {
                     </svg>
                   </div>
                 </div>
-                <h3>Bring your code</h3>
+                <h3>Paste a GitHub link</h3>
                 <p>
-                  Upload individual source files or a ZIP of an existing project.
-                  RepoGenius starts by checking what you've provided.
+                  Any public repository works. You can also upload source files
+                  or a ZIP. Your code is read, never run.
                 </p>
               </article>
               <article className="step-card">
                 <img
                   className="ref-image"
-                  src="https://miro.medium.com/v2/resize%3Afit%3A1400/1%2Apqv7QfZt_WShefuHouMSvQ.png"
-                  alt="Illustration showing a code project folder structure"
+                  src={claimsShot}
+                  alt="Claim report with a verdict for each README claim"
                 />
                 <div className="step-top">
                   <span className="step-num">STEP / 02</span>
@@ -650,17 +676,17 @@ export default function LandingPage() {
                     </svg>
                   </div>
                 </div>
-                <h3>See the structure</h3>
+                <h3>Get a verdict for each claim</h3>
                 <p>
-                  Explore detected folders, nested directories, file names and
-                  relationships in a clear project tree.
+                  Verified, Partly true, Contradicted, Not found or Not enough
+                  evidence, each with a short reason.
                 </p>
               </article>
               <article className="step-card">
                 <img
                   className="ref-image"
-                  src="https://assets.st-note.com/production/uploads/images/255198860/e27bd34ef62c5e583f4f6c2e16cd2bec.png"
-                  alt="Laptop displaying a code editor"
+                  src={proofShot}
+                  alt="Code viewer with the quoted line highlighted"
                 />
                 <div className="step-top">
                   <span className="step-num">STEP / 03</span>
@@ -676,17 +702,17 @@ export default function LandingPage() {
                     </svg>
                   </div>
                 </div>
-                <h3>Understand every file</h3>
+                <h3>Open the exact lines</h3>
                 <p>
-                  Open a file to preview its code and read an AI-generated
-                  explanation of its role in the project.
+                  Select a file name in the report and the quoted lines are
+                  highlighted in the code, so you can judge for yourself.
                 </p>
               </article>
               <article className="step-card">
                 <img
                   className="ref-image"
-                  src="https://www.readmecodegen.com/hero-section-img/filetree.png"
-                  alt="Project files ready to export"
+                  src={explainShot}
+                  alt="AI explanation of one file"
                 />
                 <div className="step-top">
                   <span className="step-num">STEP / 04</span>
@@ -697,15 +723,15 @@ export default function LandingPage() {
                       stroke="currentColor"
                       strokeWidth="1.8"
                     >
-                      <path d="M12 3v12m-5-5 5 5 5-5" />
-                      <path d="M4 17v3h16v-3" />
+                      <path d="M6 3h9l4 4v14H6z" />
+                      <path d="M9 11h7m-7 4h7" />
                     </svg>
                   </div>
                 </div>
-                <h3>Export your work</h3>
+                <h3>Understand every file</h3>
                 <p>
-                  Download your organized project as a ZIP and pick up right
-                  where you left off in your favourite editor.
+                  Open any file and ask AI for a plain explanation of what it
+                  does in the project.
                 </p>
               </article>
             </div>
@@ -716,7 +742,7 @@ export default function LandingPage() {
           <div className="container">
             <div className="section-head">
               <div className="kicker">Made for the way developers think</div>
-              <h2>More than a folder generator.</h2>
+              <h2>More than a README check.</h2>
               <p>
                 A useful project view should show more than file names. It should
                 help you understand what exists, why it exists, and what could
@@ -727,8 +753,8 @@ export default function LandingPage() {
               <article className="feature-card large">
                 <img
                   className="ref-image"
-                  src="https://www.readmecodegen.com/hero-section-img/filetree.png"
-                  alt="Example repository file tree"
+                  src={filesShot}
+                  alt="File tree of an imported repository"
                 />
                 <div className="feature-icon">
                   <svg
@@ -766,8 +792,8 @@ export default function LandingPage() {
               <article className="feature-card tall">
                 <img
                   className="ref-image"
-                  src="https://blog.hcode.tech/blog/wp-content/uploads/2025/03/freepik__a-darkskinned-person-typing-on-a-laptop-with-code-__21297-e1741349635455-1024x590.jpeg"
-                  alt="Developer reviewing code"
+                  src={explainShot}
+                  alt="AI explanation of one file"
                 />
                 <div className="feature-icon">
                   <svg
@@ -795,8 +821,8 @@ export default function LandingPage() {
               <article className="feature-card small">
                 <img
                   className="ref-image"
-                  src="https://hireatechie.co.uk/images/hero-workspace.png"
-                  alt="Dark coding workspace"
+                  src={proofShot}
+                  alt="Code viewer with line numbers"
                 />
                 <div className="feature-icon">
                   <svg
@@ -817,8 +843,8 @@ export default function LandingPage() {
               <article className="feature-card small">
                 <img
                   className="ref-image"
-                  src="https://miro.medium.com/v2/resize%3Afit%3A1400/1%2Apqv7QfZt_WShefuHouMSvQ.png"
-                  alt="Organized programming folders"
+                  src={mapShot}
+                  alt="List of files and the files they import"
                 />
                 <div className="feature-icon">
                   <svg
@@ -831,28 +857,19 @@ export default function LandingPage() {
                     <circle cx="12" cy="12" r="9" />
                   </svg>
                 </div>
-                <h3>Multiple languages</h3>
+                <h3>File map for four languages</h3>
                 <p>
-                  From a small script to a bigger app, bring the languages you
-                  work with every day.
+                  See which files import which in Python, JavaScript, TypeScript
+                  and Java. README checks also read other text files.
                 </p>
                 <div className="language-list">
                   <span>Python</span>
                   <span>Java</span>
-                  <span>C++</span>
-                  <span>JS</span>
-                  <span>PHP</span>
-                  <span>Go</span>
-                  <span>Rust</span>
-                  <span>More</span>
+                  <span>JavaScript</span>
+                  <span>TypeScript</span>
                 </div>
               </article>
               <article className="feature-card small">
-                <img
-                  className="ref-image"
-                  src="https://assets.st-note.com/production/uploads/images/255198860/e27bd34ef62c5e583f4f6c2e16cd2bec.png"
-                  alt="Code editor ready for project export"
-                />
                 <div className="feature-icon">
                   <svg
                     viewBox="0 0 24 24"
@@ -865,8 +882,8 @@ export default function LandingPage() {
                 </div>
                 <h3>ZIP export</h3>
                 <p>
-                  Download the organized project and continue working in your
-                  own editor.
+                  Download the organized project. Needs an account, and accounts
+                  are closed on this demo.
                 </p>
               </article>
             </div>
@@ -881,16 +898,12 @@ export default function LandingPage() {
               <p>
                 Keep control over what happens to your code. Sometimes you need
                 to sort things out. Other times, you need help figuring out what
-                might be missing.
+                might be missing. Both modes need an account, and accounts are
+                closed on this demo.
               </p>
             </div>
             <div className="modes">
               <article className="mode-card">
-                <img
-                  className="ref-image"
-                  src="https://miro.medium.com/v2/resize%3Afit%3A1400/1%2Apqv7QfZt_WShefuHouMSvQ.png"
-                  alt="Suggested project folder structure"
-                />
                 <div className="mode-label">MODE 01 / RECONSTRUCT</div>
                 <h3>Build the missing picture.</h3>
                 <p>
@@ -905,11 +918,6 @@ export default function LandingPage() {
                 </div>
               </article>
               <article className="mode-card">
-                <img
-                  className="ref-image"
-                  src="https://www.readmecodegen.com/hero-section-img/filetree.png"
-                  alt="Existing repository file tree"
-                />
                 <div className="mode-label">MODE 02 / ORGANIZE</div>
                 <h3>Sort what already exists.</h3>
                 <p>
@@ -930,11 +938,10 @@ export default function LandingPage() {
           <div className="container">
             <div className="cta-box">
               <div className="kicker">WHEN YOU'RE READY</div>
-              <h2>Get your project back in focus.</h2>
+              <h2>Check your own README.</h2>
               <p>
-                You already have enough to think about while building.
-                RepoGenius helps you get your files in order, so you can get
-                back to the work that matters.
+                Find out which claims your code backs up before a recruiter or a
+                reviewer does.
               </p>
               <button
                 className="btn btn-primary"
@@ -942,11 +949,10 @@ export default function LandingPage() {
                 type="button"
                 onClick={() => navigate("/workspace")}
               >
-                Choose a code file <span>↗</span>
+                Check a repository
               </button>
               <div id="uploadFeedback" className="upload-feedback">
-                Upload source files or a project ZIP directly in the RepoGenius
-                workspace.
+                Use a public GitHub link, or upload files or a ZIP.
               </div>
             </div>
           </div>
@@ -966,56 +972,45 @@ export default function LandingPage() {
               <h2>Frequently asked questions.</h2>
               <p>A few practical answers before you get started.</p>
             </div>
-            <div className="faq-visual">
-              <img
-                src="https://hireatechie.co.uk/images/hero-workspace.png"
-                alt="Developer workspace with code on screen"
-              />
-              <img
-                src="https://www.readmecodegen.com/hero-section-img/filetree.png"
-                alt="Repository folders and files displayed as a tree"
-              />
-            </div>
             <div className="faq">
               <details>
-                <summary>Can I upload a single code file?</summary>
+                <summary>How does it check a README?</summary>
                 <p>
-                  Yes. The planned reconstruct mode will analyze a single file
-                  and suggest a possible project structure. Any generated files
-                  or folders will be identified as suggestions, not original
-                  files.
+                  AI lists the claims, searches the code for each one and quotes
+                  the lines that prove it. RepoGenius then looks up every quote in
+                  the real files. A verdict with no real quote becomes "Not enough
+                  evidence".
                 </p>
               </details>
               <details>
-                <summary>Can I upload an existing project?</summary>
+                <summary>Can the verdict be wrong?</summary>
                 <p>
-                  Yes. The website is being designed to accept a ZIP archive
-                  containing an existing project and display its folder and file
-                  structure.
+                  Yes. On 43 test claims from 5 public repositories it gave the
+                  expected verdict for 37 (86%). It reads code but never runs it, and
+                  "Not found" only means the search did not find it.
                 </p>
               </details>
               <details>
-                <summary>Will it support different programming languages?</summary>
+                <summary>Which programming languages work?</summary>
                 <p>
-                  The goal is to support major languages such as Python, Java, C,
-                  C++, JavaScript, TypeScript, PHP, Go, Rust, Kotlin and more.
-                  Actual language coverage will depend on the parsers and
-                  analysis support added.
+                  The file map covers Python, JavaScript, TypeScript and Java.
+                  README checks and the code viewer also read other text files, but
+                  they were tested mostly on those four languages.
                 </p>
               </details>
               <details>
-                <summary>Will AI change my original code?</summary>
+                <summary>Will it change or keep my code?</summary>
                 <p>
-                  Organize mode is intended to preserve the original source
-                  code. In reconstruct mode, proposed additions will be shown
-                  separately so you can review them before including them.
+                  It never changes your repository. Demo projects are temporary and
+                  are not saved to cloud storage. Parts of the code are sent to
+                  Google Gemini for the AI checks; files such as .env are left out.
                 </p>
               </details>
               <details>
-                <summary>Can I see what each file contains?</summary>
+                <summary>What are the limits of the demo?</summary>
                 <p>
-                  Yes. The planned workspace will let you select a file, preview
-                  its code and read a plain-language explanation of its purpose.
+                  Up to 2 projects at a time, 200 files and 4 MB each, and 5 AI
+                  checks an hour. The repository needs a README.
                 </p>
               </details>
             </div>
@@ -1025,12 +1020,6 @@ export default function LandingPage() {
 
       <footer>
         <div className="container">
-          <div className="footer-visual">
-            <img
-              src="https://miro.medium.com/v2/resize%3Afit%3A1200/1%2ARFWLD8z0QqRtAqOBCqF6lw.jpeg"
-              alt="Developer coding workspace"
-            />
-          </div>
           <div className="footer-main">
             <div className="footer-about">
               <a className="brand" href="#top">
@@ -1051,8 +1040,8 @@ export default function LandingPage() {
                 <em>AI</em>
               </a>
               <p>
-                Made for the moments when you open a project and wonder where
-                everything lives. Find your way around, one file at a time.
+                Checks what a README says against what the code does, and shows
+                the lines that prove it.
               </p>
             </div>
             <div className="footer-links">
@@ -1073,36 +1062,6 @@ export default function LandingPage() {
           <div className="copyright">
             <span>© 2026 RepoGenius AI. Built for people who build.</span>
             <span className="mono">MADE TO MAKE CODE EASIER TO FOLLOW</span>
-          </div>
-          <div className="visual-credit">
-            Visual references:{" "}
-            <a
-              href="https://hcode.tech/blog/how-ai-code-assistants-changing-software-development/"
-              target="_blank"
-              rel="noopener"
-            >
-              Hcode
-            </a>{" "}
-            ·{" "}
-            <a
-              href="https://thiraphat-ps-dev.medium.com/6-months-with-feature-based-folder-structure-why-im-not-going-back-097437698c4a"
-              target="_blank"
-              rel="noopener"
-            >
-              Medium
-            </a>{" "}
-            ·{" "}
-            <a
-              href="https://www.readmecodegen.com/file-tree/github-file-tree-visualizer"
-              target="_blank"
-              rel="noopener"
-            >
-              ReadmeCodeGen
-            </a>{" "}
-            ·{" "}
-            <a href="https://hireatechie.co.uk/" target="_blank" rel="noopener">
-              Hire-A-Techie
-            </a>
           </div>
         </div>
       </footer>

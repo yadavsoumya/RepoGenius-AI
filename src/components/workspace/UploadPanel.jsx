@@ -75,6 +75,7 @@ async function extractDroppedFiles(dataTransfer) {
 export default function UploadPanel({
   onUploadSubmit,
   onGithubImport,
+  initialGithubUrl = "",
   isUploading,
   progress,
   error,
@@ -85,7 +86,7 @@ export default function UploadPanel({
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [projectName, setProjectName] = useState("");
-  const [githubUrl, setGithubUrl] = useState("");
+  const [githubUrl, setGithubUrl] = useState(initialGithubUrl);
   const [localError, setLocalError] = useState("");
 
   function handleSelection(rawList) {

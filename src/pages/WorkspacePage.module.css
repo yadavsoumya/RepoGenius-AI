@@ -440,8 +440,25 @@
   color: var(--muted);
 }
 
-/* Desktop: fit the window so each pane scrolls on its own, whatever the top bar's height. */
-@media (min-width: 1121px) {
+.exampleNote {
+  margin: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.exampleNote a {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.workspaceGrid.exampleGrid {
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+
+/* Fit the window so each pane scrolls on its own, whatever the top bar's height. */
+@media (min-width: 901px) {
   .shell:has(> .workspaceGrid) {
     height: 100vh;
   }
@@ -454,26 +471,48 @@
 
 @media (max-width: 1120px) {
   .workspaceGrid {
-    grid-template-columns: 280px minmax(0, 1fr);
-    grid-template-rows: minmax(420px, 1fr) 440px;
+    grid-template-columns: 210px minmax(0, 1fr) 350px;
+  }
+
+  .workspaceGrid.exampleGrid {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+
+  .tabBtn svg {
+    display: none;
+  }
+}
+
+/* Phones and tablets: one column, claims first, then files and code. */
+@media (max-width: 900px) {
+  .topbar {
+    position: static;
+  }
+
+  .workspaceGrid,
+  .workspaceGrid.exampleGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 75vh 300px 70vh;
     height: auto;
   }
 
+  .workspaceGrid.exampleGrid {
+    grid-template-rows: 75vh 70vh;
+  }
+
   .intelPane {
-    grid-column: 1 / -1;
+    order: -1;
     border-left: 0;
-    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
 }
 
 @media (max-width: 760px) {
-  .workspaceGrid {
-    grid-template-columns: 1fr;
-    grid-template-rows: 300px minmax(340px, 1fr) 420px;
-    height: auto;
-  }
-
   .brandText {
     display: none;
+  }
+
+  .leftGroup {
+    flex-wrap: wrap;
   }
 }

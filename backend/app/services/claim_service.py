@@ -6,6 +6,7 @@ numbers, and a verdict whose quotes cannot be found is downgraded.
 """
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import json
 import math
@@ -31,8 +32,8 @@ from app.services.gemini_service import _generate_structured, _get_gemini_client
 from app.services.guest_rate_limit import consume_guest_ai_quota
 from app.services.workspace_service import _get_snapshot_context, _scan_snapshot_records
 
-PROMPT_VERSION = "2"  # Bump when a prompt changes, so cached reports are regenerated.
-MAX_CLAIMS = 12
+PROMPT_VERSION = "3"  # Bump when a prompt changes, so cached reports are regenerated.
+MAX_CLAIMS = 18
 _CLAIMS_PER_CALL = 6
 _CHUNKS_PER_CLAIM = 6
 _MAX_CHUNKS_PER_FILE = 2
@@ -168,9 +169,11 @@ def extract_claims(readme: str) -> list[ExtractedClaim]:
     prompt = (
         "You review software projects. List the specific claims this README makes that could be checked "
         f"by reading the source code. Return at most {MAX_CLAIMS}, most important first.\n"
-        "Include features, security measures, technologies used, tests and performance techniques.\n"
+        "Start with what the project does: features, security measures, limits, performance techniques and tests. "
+        "After those, add at most 6 claims about which technologies it uses.\n"
         "Skip setup steps, future plans, and opinions such as 'fast' or 'user-friendly'.\n"
-        "Put one idea in each claim.\n" + _UNTRUSTED + f"<readme>\n{readme[:_MAX_README_CHARS]}\n</readme>\n"
+        "Put one thing in each claim, so each can be checked alone. Split lists: 'built with Java, Spring Boot "
+        "and Thymeleaf' becomes three claims.\n" + _UNTRUSTED + f"<readme>\n{readme[:_MAX_README_CHARS]}\n</readme>\n"
     )
     result = ExtractedClaims.model_validate(_generate_structured(prompt, ExtractedClaims))
     return [c for c in result.claims if c.claim.strip()][:MAX_CLAIMS]
@@ -185,8 +188,8 @@ def _judge(claims: list[tuple[int, ExtractedClaim]], chunks: list[Chunk], file_l
     prompt = (
         "You check whether a project's code supports its README. Judge every claim below.\n"
         "Verdicts:\n"
-        "- verified: the code shown clearly implements it.\n"
-        "- partly_true: the code implements only some of it.\n"
+        "- verified: the lines you quote prove every part of it.\n"
+        "- partly_true: the lines you quote prove only some of it.\n"
         "- contradicted: the code does this same thing in a way that conflicts with it, such as a different "
         "number, or another technology doing that job.\n"
         "- not_found: nothing shown implements it. A missing feature is not_found, not contradicted.\n"
@@ -215,9 +218,11 @@ def check_claims(files: dict[str, str], claims: list[ExtractedClaim], readme_pat
     judged: dict[int, ModelFinding] = {}
 
     def judge(pending: list[tuple[int, ExtractedClaim]]) -> None:
-        for start in range(0, len(pending), _CLAIMS_PER_CALL):
-            batch = pending[start : start + _CLAIMS_PER_CALL]
-            answers = {item.claim_id: item for item in reversed(_judge(batch, chunks, file_list).findings)}
+        batches = [pending[i : i + _CLAIMS_PER_CALL] for i in range(0, len(pending), _CLAIMS_PER_CALL)]
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            replies = list(pool.map(lambda batch: _judge(batch, chunks, file_list), batches))
+        for batch, reply in zip(batches, replies):
+            answers = {item.claim_id: item for item in reversed(reply.findings)}
             for claim_id, _claim in batch:
                 answer, earlier = answers.get(claim_id), judged.get(claim_id)
                 # A second try may add proof, not change the verdict.
