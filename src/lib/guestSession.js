@@ -63,10 +63,8 @@ export function clearGuestSession() {
   if (typeof window === "undefined") {
     return;
   }
-  if (window.sessionStorage.getItem(GUEST_STORAGE_KEY) !== null) {
-    window.sessionStorage.removeItem(GUEST_STORAGE_KEY);
-    notifyGuestChange();
-  }
+  window.sessionStorage.removeItem(GUEST_STORAGE_KEY);
+  notifyGuestChange(); // Always: an expired session is already gone from storage.
 }
 
 export function isGuestSessionActive() {
@@ -121,10 +119,6 @@ export async function fetchGuestStatus() {
       Authorization: `Bearer ${guest.guest_token}`,
     },
   });
-  if (response.status === 401) {
-    clearGuestSession();
-    return null;
-  }
   if (!response.ok) {
     return null;
   }

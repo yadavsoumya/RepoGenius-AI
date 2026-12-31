@@ -224,6 +224,18 @@ export default function WorkspacePage({ session = null }) {
     }
   }, []);
 
+  // The server no longer knows this guest: start again, with the pasted link if there was one.
+  const githubUrl = useRef("");
+  githubUrl.current = location.state?.githubUrl || "";
+  const guestToken = session?.guest?.guest_token;
+  const endLostGuest = useCallback(() => {
+    const current = getGuestSession();
+    if (current && current.guest_token !== guestToken) return; // Already replaced.
+    const state = githubUrl.current ? { githubUrl: githubUrl.current } : null;
+    clearGuestSession();
+    navigate(isSupabaseConfigured ? "/auth" : "/workspace", { replace: true, state });
+  }, [guestToken, navigate]);
+
   const loadSavedProjects = useCallback(async () => {
     setIsLoadingProjects(true);
     setProjectsError("");
@@ -233,15 +245,14 @@ export default function WorkspacePage({ session = null }) {
       setPersistenceMode(result?.persistence || "");
     } catch (err) {
       if (isGuest && err?.status === 401) {
-        clearGuestSession();
-        navigate("/auth", { replace: true });
+        endLostGuest();
         return;
       }
       setProjectsError(err?.message || "Failed to load saved projects.");
     } finally {
       setIsLoadingProjects(false);
     }
-  }, [isGuest, navigate]);
+  }, [isGuest, endLostGuest]);
 
   const refreshGuestQuota = useCallback(async () => {
     if (!isGuest) {
@@ -250,12 +261,11 @@ export default function WorkspacePage({ session = null }) {
     }
     const statusData = await fetchGuestStatus();
     if (!statusData) {
-      clearGuestSession();
-      navigate("/auth", { replace: true });
+      endLostGuest();
       return;
     }
     setGuestStatus(statusData);
-  }, [isGuest, navigate]);
+  }, [isGuest, endLostGuest]);
 
   useEffect(() => {
     loadSavedProjects();
@@ -330,8 +340,7 @@ export default function WorkspacePage({ session = null }) {
       .catch((err) => {
         if (cancelled) return;
         if (isGuest && err?.status === 401) {
-          clearGuestSession();
-          navigate("/auth", { replace: true });
+          endLostGuest();
           return;
         }
         setProject(null);
@@ -429,11 +438,18 @@ export default function WorkspacePage({ session = null }) {
     setUploadProgress({ percent: 100, phase: "importing" });
     try {
       const created = await importGithubProject(url, projectName);
-      await Promise.all([loadSavedProjects(), refreshGuestQuota()]);
+      if (isGuest && getGuestSession()?.guest_token !== guestToken) return;
       navigate(`/workspace/${created.project_id}`, {
-        state: { initialProject: created, checkClaims: thenCheck },
+        replace: thenCheck, // So Back does not import it again.
+        state: { initialProject: created, checkClaims: thenCheck, githubUrl: thenCheck ? url : "" },
       });
+      loadSavedProjects();
+      refreshGuestQuota();
     } catch (err) {
+      if (isGuest && err?.status === 401) {
+        endLostGuest();
+        return;
+      }
       setUploadError(err.message || "Import failed.");
     } finally {
       setIsUploading(false);
@@ -441,13 +457,11 @@ export default function WorkspacePage({ session = null }) {
   }
 
   // A link pasted on the homepage arrives here: import it, then check it.
-  const requestedUrl = useRef(location.state?.githubUrl || "");
   const importStarted = useRef(false);
   useEffect(() => {
-    if (!requestedUrl.current || importStarted.current) return;
+    if (projectId || !githubUrl.current || importStarted.current) return;
     importStarted.current = true;
-    navigate("/workspace", { replace: true }); // So Back and Refresh do not import it again.
-    handleGithubImport({ url: requestedUrl.current, checkClaims: true });
+    handleGithubImport({ url: githubUrl.current, checkClaims: true });
   }, []);
 
   async function handleCheckClaims(targetProjectId) {
@@ -457,6 +471,10 @@ export default function WorkspacePage({ session = null }) {
     try {
       setClaimsResult(await checkClaims(targetProjectId));
     } catch (err) {
+      if (isGuest && err?.status === 401) {
+        endLostGuest();
+        return;
+      }
       setClaimsError(err.message || "Failed to check README claims.");
     } finally {
       setIsCheckingClaims(false);
@@ -869,7 +887,7 @@ export default function WorkspacePage({ session = null }) {
           <UploadPanel
             onUploadSubmit={handleUploadSubmit}
             onGithubImport={handleGithubImport}
-            initialGithubUrl={requestedUrl.current}
+            initialGithubUrl={githubUrl.current}
             isUploading={isUploading}
             progress={uploadProgress}
             error={uploadError}
