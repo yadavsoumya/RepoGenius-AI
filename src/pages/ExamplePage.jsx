@@ -10,7 +10,6 @@ import styles from "./WorkspacePage.module.css";
 export default function ExamplePage() {
   const [highlight, setHighlight] = useState(null);
   const file = example.files.find((item) => item.path === highlight?.path) || example.files[0];
-  const repoName = example.repo.replace("https://github.com/", "");
 
   return (
     <div className={styles.shell}>
@@ -28,11 +27,11 @@ export default function ExamplePage() {
         </div>
       </div>
       <p className={styles.exampleNote}>
-        Example: a real, unedited report for{" "}
+        Example: a real, unedited report on a{" "}
         <a href={example.repo} target="_blank" rel="noopener">
-          {repoName}
-        </a>
-        , saved on {example.checked_on}. Select a file name in the report to see the proof.
+          small practice project
+        </a>{" "}
+        whose README has mistakes on purpose, saved on {example.checked_on}. Select a file name in the report to see the proof.
       </p>
       <main className={`${styles.workspaceGrid} ${styles.exampleGrid}`}>
         <CodePreview file={file} isLoading={false} error="" highlight={highlight} />

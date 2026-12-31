@@ -72,11 +72,11 @@ export async function uploadProject({
         } else if (xhr.status === 401 && retriesLeft > 0 && getGuestSession()) {
           setTimeout(() => send(retriesLeft - 1), RETRY_DELAY_MS);
         } else {
-          reject(
-            new Error(
-              extractErrorMessage(payload, `Upload failed with status ${xhr.status}.`)
-            )
+          const err = new Error(
+            extractErrorMessage(payload, `Upload failed with status ${xhr.status}.`)
           );
+          err.status = xhr.status;
+          reject(err);
         }
       };
 

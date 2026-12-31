@@ -119,8 +119,8 @@ export async function fetchGuestStatus() {
       Authorization: `Bearer ${guest.guest_token}`,
     },
   });
-  if (!response.ok) {
-    return null;
+  if (response.status === 401) {
+    return null; // The session is gone. Any other failure may pass, so it returns undefined.
   }
-  return response.json();
+  return response.ok ? response.json() : undefined;
 }

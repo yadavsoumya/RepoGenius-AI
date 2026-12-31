@@ -469,6 +469,12 @@
   }
 }
 
+@media (max-width: 1440px) {
+  .tabBtn svg {
+    display: none;
+  }
+}
+
 @media (max-width: 1120px) {
   .workspaceGrid {
     grid-template-columns: 210px minmax(0, 1fr) 350px;
@@ -476,10 +482,6 @@
 
   .workspaceGrid.exampleGrid {
     grid-template-columns: minmax(0, 1fr) 380px;
-  }
-
-  .tabBtn svg {
-    display: none;
   }
 }
 

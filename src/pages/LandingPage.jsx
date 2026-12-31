@@ -83,7 +83,7 @@ export default function LandingPage() {
 
   function handleCheckRepo(event) {
     event.preventDefault();
-    navigate("/workspace", { state: { githubUrl: repoUrl.trim() } });
+    navigate("/workspace", { state: { githubUrl: repoUrl.trim(), checkClaims: true } });
   }
 
   function handleOpenSampleFile(filename) {

@@ -96,6 +96,9 @@ function collectAllFilePaths(nodes) {
   return paths;
 }
 
+// The files stay in this tab, so a guest whose session is lost does not have to pick them again.
+let recentUpload = null;
+
 export default function WorkspacePage({ session = null }) {
   const { projectId } = useParams();
   const location = useLocation();
@@ -224,17 +227,23 @@ export default function WorkspacePage({ session = null }) {
     }
   }, []);
 
-  // The server no longer knows this guest: start again, with the pasted link if there was one.
-  const githubUrl = useRef("");
-  githubUrl.current = location.state?.githubUrl || "";
+  // The server no longer knows this guest: start again with the same link or files.
+  const pageState = useRef(null);
+  pageState.current = location.state;
+  const runningImport = useRef(null);
   const guestToken = session?.guest?.guest_token;
-  const endLostGuest = useCallback(() => {
+  const endLostGuest = useCallback((checkAfter = false) => {
     const current = getGuestSession();
     if (current && current.guest_token !== guestToken) return; // Already replaced.
-    const state = githubUrl.current ? { githubUrl: githubUrl.current } : null;
+    const { githubUrl, checkClaims: wasChecking } = pageState.current || {};
+    const source =
+      runningImport.current ||
+      (githubUrl && { githubUrl, checkClaims: wasChecking }) ||
+      (recentUpload && recentUpload.projectId === projectId && { restoreUpload: true });
+    const state = source ? { ...source, checkClaims: checkAfter || source.checkClaims } : null;
     clearGuestSession();
     navigate(isSupabaseConfigured ? "/auth" : "/workspace", { replace: true, state });
-  }, [guestToken, navigate]);
+  }, [guestToken, navigate, projectId]);
 
   const loadSavedProjects = useCallback(async () => {
     setIsLoadingProjects(true);
@@ -260,11 +269,11 @@ export default function WorkspacePage({ session = null }) {
       return;
     }
     const statusData = await fetchGuestStatus();
-    if (!statusData) {
+    if (statusData === null) {
       endLostGuest();
       return;
     }
-    setGuestStatus(statusData);
+    if (statusData) setGuestStatus(statusData);
   }, [isGuest, endLostGuest]);
 
   useEffect(() => {
@@ -410,7 +419,9 @@ export default function WorkspacePage({ session = null }) {
     }
   }
 
-  async function handleUploadSubmit({ zipFile, files, projectName }) {
+  async function handleUploadSubmit({ zipFile, files, projectName, checkClaims: thenCheck = false }) {
+    const upload = { zipFile, files, projectName };
+    recentUpload = upload;
     setIsUploading(true);
     setUploadError("");
     setUploadProgress({ percent: 0, phase: "uploading" });
@@ -421,27 +432,10 @@ export default function WorkspacePage({ session = null }) {
         projectName,
         onProgress: setUploadProgress,
       });
-      await Promise.all([loadSavedProjects(), refreshGuestQuota()]);
-      navigate(`/workspace/${created.project_id}`, {
-        state: { initialProject: created },
-      });
-    } catch (err) {
-      setUploadError(err.message || "Upload failed.");
-    } finally {
-      setIsUploading(false);
-    }
-  }
-
-  async function handleGithubImport({ url, projectName, checkClaims: thenCheck = false }) {
-    setIsUploading(true);
-    setUploadError("");
-    setUploadProgress({ percent: 100, phase: "importing" });
-    try {
-      const created = await importGithubProject(url, projectName);
       if (isGuest && getGuestSession()?.guest_token !== guestToken) return;
+      upload.projectId = created.project_id;
       navigate(`/workspace/${created.project_id}`, {
-        replace: thenCheck, // So Back does not import it again.
-        state: { initialProject: created, checkClaims: thenCheck, githubUrl: thenCheck ? url : "" },
+        state: { initialProject: created, checkClaims: thenCheck },
       });
       loadSavedProjects();
       refreshGuestQuota();
@@ -450,18 +444,52 @@ export default function WorkspacePage({ session = null }) {
         endLostGuest();
         return;
       }
+      recentUpload = null;
+      setUploadError(err.message || "Upload failed.");
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  async function handleGithubImport({ url, projectName, checkClaims: thenCheck = false }) {
+    runningImport.current = { githubUrl: url, checkClaims: thenCheck };
+    setIsUploading(true);
+    setUploadError("");
+    setUploadProgress({ percent: 100, phase: "importing" });
+    try {
+      const created = await importGithubProject(url, projectName);
+      if (isGuest && getGuestSession()?.guest_token !== guestToken) return;
+      runningImport.current = null;
+      navigate(`/workspace/${created.project_id}`, {
+        replace: Boolean(pageState.current?.githubUrl), // So Back does not import it again.
+        state: { initialProject: created, checkClaims: thenCheck, githubUrl: url },
+      });
+      loadSavedProjects();
+      refreshGuestQuota();
+    } catch (err) {
+      if (isGuest && err?.status === 401) {
+        endLostGuest();
+        return;
+      }
+      runningImport.current = null;
       setUploadError(err.message || "Import failed.");
     } finally {
       setIsUploading(false);
     }
   }
 
-  // A link pasted on the homepage arrives here: import it, then check it.
+  // Work that arrives with the page: a link pasted on the homepage, or what a lost session was doing.
   const importStarted = useRef(false);
   useEffect(() => {
-    if (projectId || !githubUrl.current || importStarted.current) return;
-    importStarted.current = true;
-    handleGithubImport({ url: githubUrl.current, checkClaims: true });
+    const { githubUrl, restoreUpload, checkClaims: thenCheck } = location.state || {};
+    if (projectId || importStarted.current) return;
+    if (githubUrl) {
+      importStarted.current = true;
+      handleGithubImport({ url: githubUrl, checkClaims: thenCheck });
+    } else if (restoreUpload && recentUpload) {
+      importStarted.current = true;
+      handleUploadSubmit({ ...recentUpload, checkClaims: thenCheck });
+    }
   }, []);
 
   async function handleCheckClaims(targetProjectId) {
@@ -472,7 +500,7 @@ export default function WorkspacePage({ session = null }) {
       setClaimsResult(await checkClaims(targetProjectId));
     } catch (err) {
       if (isGuest && err?.status === 401) {
-        endLostGuest();
+        endLostGuest(true);
         return;
       }
       setClaimsError(err.message || "Failed to check README claims.");
@@ -887,7 +915,7 @@ export default function WorkspacePage({ session = null }) {
           <UploadPanel
             onUploadSubmit={handleUploadSubmit}
             onGithubImport={handleGithubImport}
-            initialGithubUrl={githubUrl.current}
+            initialGithubUrl={location.state?.githubUrl}
             isUploading={isUploading}
             progress={uploadProgress}
             error={uploadError}
